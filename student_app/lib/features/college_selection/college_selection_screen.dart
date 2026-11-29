@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:student_app/core/networking/apiservice.dart';
 import 'package:student_app/core/theme/app_colors.dart';
+import 'package:student_app/features/auth/cubit/auth_cubit.dart';
+import 'package:student_app/features/auth/repository/auth_repository.dart';
+import 'package:student_app/features/auth/widgets/sign_in_screen.dart';
 import 'package:student_app/features/college_selection/college_card.dart';
 import 'cubit/college_cubit.dart';
 import 'cubit/college_state.dart';
@@ -249,8 +253,19 @@ class _CollegeSelectionScreenState extends State<CollegeSelectionScreen> {
                       child: ElevatedButton(
                         onPressed: canContinue
                             ? () {
-                                // Navigate to Sign In later.
-                                // Pass the selected college ID.
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => BlocProvider(
+                                      create: (context) => AuthCubit(
+                                        AuthRepository(ApiService()),
+                                      ),
+                                      child: SignInScreen(
+                                        college: selectedCollege!,
+                                      ),
+                                    ),
+                                  ),
+                                );
                               }
                             : null,
 
