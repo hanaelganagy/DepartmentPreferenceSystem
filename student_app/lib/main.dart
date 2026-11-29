@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:student_app/features/splash/splash_screen.dart';
 import 'core/theme/app_theme.dart';
 
 void main() {
@@ -14,7 +15,7 @@ class DeptPickApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'DeptPick',
       theme: AppTheme.lightTheme,
-      home: const Scaffold(body: Center(child: Text('Welcome to DeptPick'))),
+      home: SplashScreen(),
     );
   }
 }
