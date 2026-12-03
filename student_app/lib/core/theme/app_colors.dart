@@ -7,4 +7,5 @@ class AppColors {
   static const Color pink = Color(0xFFFF95A5);
   static const Color white = Color(0xFFFFFFFF);
   static const Color black = Color(0xFF000000);
+  static const Color green = Color(0xFF389B75);
 }
