@@ -68,4 +68,18 @@ class ApiService {
 
     return response.data;
   }
+
+  Future<dynamic> put(
+    String endpoint, {
+    Map<String, dynamic>? data,
+    bool requiresAuth = false,
+  }) async {
+    final response = await dio.put(
+      endpoint,
+      data: data,
+      options: Options(extra: {'requiresAuth': requiresAuth}),
+    );
+
+    return response.data;
+  }
 }

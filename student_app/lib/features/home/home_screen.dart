@@ -10,6 +10,11 @@ import 'package:student_app/core/widgets/deptpick_bottom_nav_bar.dart';
 import 'package:student_app/features/auth/models/student_model.dart';
 import 'package:student_app/features/academic_profile/widgets/student_info_card.dart';
 
+import 'package:student_app/features/notifications/cubit/notification_cubit.dart';
+import 'package:student_app/features/notifications/cubit/notification_state.dart';
+import 'package:student_app/features/notifications/repository/notification_repository.dart';
+import 'package:student_app/features/notifications/notifications_screen.dart';
+
 import 'cubit/home_cubit.dart';
 import 'cubit/home_state.dart';
 import 'repository/home_repository.dart';
@@ -24,117 +29,182 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => HomeCubit(HomeRepository(ApiService()))..getHomeData(),
-
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF5F6FA),
-
-        // Shared App Bar
-        appBar: const DeptPickAppBar(),
-
-        body: SafeArea(
-          child: BlocBuilder<HomeCubit, HomeState>(
-            builder: (context, state) {
-              return RefreshIndicator(
-                color: AppColors.primary,
-
-                onRefresh: () {
-                  return context.read<HomeCubit>().getHomeData();
-                },
-
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-
-                  padding: const EdgeInsets.all(20),
-
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-
-                    children: [
-                      // Welcome Message
-                      const Text(
-                        'Welcome back!',
-                        style: TextStyle(
-                          color: Color(0xFF20365D),
-                          fontSize: 26,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      const Text(
-                        'Manage your department preferences.',
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // Loading State
-                      if (state is HomeLoading || state is HomeInitial)
-                        const Padding(
-                          padding: EdgeInsets.all(30),
-
-                          child: Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-
-                      // General Error State
-                      if (state is HomeError)
-                        _buildErrorCard(context, state.message),
-
-                      // Registration Status
-                      if (state is HomeSuccess) ...[
-                        if (state.registrationStatus != null)
-                          RegistrationCard(
-                            registrationStatus: state.registrationStatus!,
-                          )
-                        else
-                          _buildErrorCard(
-                            context,
-                            state.registrationError ??
-                                'Unable to load registration status.',
-                          ),
-                      ],
-
-                      const SizedBox(height: 24),
-
-                      // Student Information
-                      StudentInfoCard(student: student),
-
-                      const SizedBox(height: 24),
-
-                      // Application Progress
-                      if (state is HomeSuccess) ...[
-                        if (state.applicationStatus != null)
-                          ApplicationProgressCard(
-                            applicationStatus: state.applicationStatus!,
-                          )
-                        else
-                          _buildErrorCard(
-                            context,
-                            state.applicationError ??
-                                'Unable to load application progress.',
-                          ),
-                      ],
-
-                      const SizedBox(height: 24),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
+    return MultiBlocProvider(
+      providers: [
+        // Home Cubit
+        BlocProvider<HomeCubit>(
+          create: (_) => HomeCubit(HomeRepository(ApiService()))..getHomeData(),
         ),
 
-        // Shared Bottom Navigation Bar
-        bottomNavigationBar: DeptPickBottomNavBar(
-          currentIndex: 0,
-          onTap: (_) {},
+        // Notification Cubit
+        BlocProvider<NotificationCubit>(
+          create: (_) =>
+              NotificationCubit(NotificationRepository(ApiService()))
+                ..getNotifications(),
+        ),
+      ],
+
+      child: Builder(
+        builder: (context) {
+          return Scaffold(
+            backgroundColor: const Color(0xFFF5F6FA),
+
+            // Shared App Bar
+            appBar: PreferredSize(
+              preferredSize: const Size.fromHeight(80),
+
+              child: BlocBuilder<NotificationCubit, NotificationState>(
+                builder: (context, state) {
+                  final hasUnread =
+                      state is NotificationSuccess &&
+                      state.hasUnreadNotifications;
+
+                  return DeptPickAppBar(
+                    hasUnreadNotifications: hasUnread,
+
+                    onNotificationTap: () {
+                      _openNotifications(context);
+                    },
+                  );
+                },
+              ),
+            ),
+
+            body: SafeArea(
+              child: BlocBuilder<HomeCubit, HomeState>(
+                builder: (context, state) {
+                  return RefreshIndicator(
+                    color: AppColors.primary,
+
+                    onRefresh: () async {
+                      await Future.wait([
+                        context.read<HomeCubit>().getHomeData(),
+
+                        context.read<NotificationCubit>().getNotifications(),
+                      ]);
+                    },
+
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+
+                      padding: const EdgeInsets.all(20),
+
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+
+                        children: [
+                          // Welcome Message
+                          const Text(
+                            'Welcome back!',
+
+                            style: TextStyle(
+                              color: Color(0xFF20365D),
+                              fontSize: 26,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+
+                          const SizedBox(height: 8),
+
+                          const Text(
+                            'Manage your department preferences.',
+
+                            style: TextStyle(color: Colors.grey, fontSize: 13),
+                          ),
+
+                          const SizedBox(height: 24),
+
+                          // Loading State
+                          if (state is HomeLoading || state is HomeInitial)
+                            const Padding(
+                              padding: EdgeInsets.all(30),
+
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ),
+
+                          // General Error State
+                          if (state is HomeError)
+                            _buildErrorCard(context, state.message),
+
+                          // Registration Status
+                          if (state is HomeSuccess) ...[
+                            if (state.registrationStatus != null)
+                              RegistrationCard(
+                                registrationStatus: state.registrationStatus!,
+                              )
+                            else
+                              _buildErrorCard(
+                                context,
+                                state.registrationError ??
+                                    'Unable to load registration status.',
+                              ),
+                          ],
+
+                          const SizedBox(height: 24),
+
+                          // Student Information
+                          StudentInfoCard(student: student),
+
+                          const SizedBox(height: 24),
+
+                          // Application Progress
+                          if (state is HomeSuccess) ...[
+                            if (state.applicationStatus != null)
+                              ApplicationProgressCard(
+                                applicationStatus: state.applicationStatus!,
+                              )
+                            else
+                              _buildErrorCard(
+                                context,
+                                state.applicationError ??
+                                    'Unable to load application progress.',
+                              ),
+                          ],
+
+                          const SizedBox(height: 24),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            // Shared Bottom Navigation Bar
+            bottomNavigationBar: DeptPickBottomNavBar(
+              currentIndex: 0,
+
+              onTap: (index) {
+                if (index == 2) {
+                  _openNotifications(context);
+                }
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // Open Notifications Screen
+  Future<void> _openNotifications(BuildContext context) async {
+    final notificationCubit = context.read<NotificationCubit>();
+
+    // Refresh notifications when opening the screen
+    notificationCubit.getNotifications();
+
+    await Navigator.push(
+      context,
+
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: notificationCubit,
+
+          child: const NotificationsScreen(),
         ),
       ),
     );
