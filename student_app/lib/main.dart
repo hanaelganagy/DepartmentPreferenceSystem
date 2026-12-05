@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:student_app/features/departments/presentation/screens/departments_screen.dart';
 import 'package:student_app/features/splash/splash_screen.dart';
 import 'core/theme/app_theme.dart';
 
@@ -16,7 +15,7 @@ class DeptPickApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'DeptPick',
       theme: AppTheme.lightTheme,
-      home: AvailableDepartmentsScreen(),
+      home: SplashScreen(),
     );
   }
 }

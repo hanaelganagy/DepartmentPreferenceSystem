@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:student_app/core/theme/app_colors.dart';
 import 'package:student_app/core/theme/app_text_styles.dart';
@@ -6,19 +7,39 @@ import 'package:student_app/features/departments/data/models/department_model.da
 class DepartmentCard extends StatelessWidget {
   final Department department;
 
-  const DepartmentCard({super.key, required this.department});
+  const DepartmentCard({
+    super.key,
+    required this.department,
+  });
+
+  // Department color based on its code.
+  Color get departmentColor {
+    switch (department.code.toUpperCase()) {
+      case 'CS':
+        return AppColors.primary;
+      case 'IT':
+        return AppColors.secondary;
+      case 'IS':
+        return AppColors.pink;
+      default:
+        return AppColors.primary;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 6,
+      ),
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E8EF)),
+        border: Border.all(
+          color: const Color(0xFFE5E8EF),
+        ),
         boxShadow: [
           BoxShadow(
             color: AppColors.black.withValues(alpha: 0.03),
@@ -31,36 +52,55 @@ class DepartmentCard extends StatelessWidget {
       child: ListTile(
         contentPadding: EdgeInsets.zero,
         minLeadingWidth: 0,
+        horizontalTitleGap: 8,
+        minVerticalPadding: 4,
+        dense: true,
 
-        // Department code
+        // Department Code
         leading: Container(
-          width: 48,
-          height: 48,
+          width: 44,
+          height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: AppColors.pink,
-            borderRadius: BorderRadius.circular(12),
+            color: departmentColor,
+            borderRadius: BorderRadius.circular(11),
           ),
-          child: Text(department.code, style: AppTextStyles.button),
+          child: Text(
+            department.code,
+            style: AppTextStyles.button.copyWith(
+              fontSize: 13,
+            ),
+          ),
         ),
 
-        // Department information
+        // Department Name
         title: Text(
           department.name,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontSize: 14,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: AppTextStyles.body.copyWith(
+            fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
         ),
 
+        // College Name
         subtitle: Text(
           department.collegeName,
-          style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTextStyles.caption.copyWith(
+            fontSize: 10,
+            color: const Color(0xFF9CA3AF),
+          ),
         ),
 
-        // Selected indicator
+        // Enabled Indicator
         trailing: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 7,
+            vertical: 5,
+          ),
           decoration: BoxDecoration(
             color: const Color(0xFFE8F7F1),
             borderRadius: BorderRadius.circular(20),
@@ -68,12 +108,16 @@ class DepartmentCard extends StatelessWidget {
           child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.check, size: 13, color: AppColors.green),
+              Icon(
+                Icons.check,
+                size: 12,
+                color: AppColors.green,
+              ),
               SizedBox(width: 3),
               Text(
                 'Enabled',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 10,
                   fontWeight: FontWeight.w600,
                   color: AppColors.green,
                 ),

@@ -9,9 +9,16 @@ enum DepartmentStatus {
 
 class DepartmentState {
   final DepartmentStatus status;
+
+  // All departments returned from the API.
   final List<Department> departments;
+
+  // Departments displayed after applying the search.
   final List<Department> filteredDepartments;
-  final List<int> selectedDepartmentIds;
+
+  // IDs of all three departments in the student's priority order.
+  final List<int> departmentOrderIds;
+
   final String searchQuery;
   final String? errorMessage;
 
@@ -19,7 +26,7 @@ class DepartmentState {
     this.status = DepartmentStatus.initial,
     this.departments = const [],
     this.filteredDepartments = const [],
-    this.selectedDepartmentIds = const [],
+    this.departmentOrderIds = const [],
     this.searchQuery = '',
     this.errorMessage,
   });
@@ -28,7 +35,7 @@ class DepartmentState {
     DepartmentStatus? status,
     List<Department>? departments,
     List<Department>? filteredDepartments,
-    List<int>? selectedDepartmentIds,
+    List<int>? departmentOrderIds,
     String? searchQuery,
     String? errorMessage,
     bool clearError = false,
@@ -38,8 +45,8 @@ class DepartmentState {
       departments: departments ?? this.departments,
       filteredDepartments:
           filteredDepartments ?? this.filteredDepartments,
-      selectedDepartmentIds:
-          selectedDepartmentIds ?? this.selectedDepartmentIds,
+      departmentOrderIds:
+          departmentOrderIds ?? this.departmentOrderIds,
       searchQuery: searchQuery ?? this.searchQuery,
       errorMessage:
           clearError ? null : errorMessage ?? this.errorMessage,
