@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:student_app/core/theme/app_colors.dart';
 import 'package:student_app/core/networking/apiservice.dart';
+import 'package:student_app/core/storage/session_service.dart';
 
 import 'package:student_app/core/widgets/deptpick_app_bar.dart';
 import 'package:student_app/core/widgets/deptpick_bottom_nav_bar.dart';
@@ -14,6 +15,9 @@ import 'package:student_app/features/notifications/cubit/notification_cubit.dart
 import 'package:student_app/features/notifications/cubit/notification_state.dart';
 import 'package:student_app/features/notifications/repository/notification_repository.dart';
 import 'package:student_app/features/notifications/notifications_screen.dart';
+import 'package:student_app/features/profile/pages/profile_screen.dart';
+
+import 'package:student_app/features/splash/splash_screen.dart';
 
 import 'cubit/home_cubit.dart';
 import 'cubit/home_state.dart';
@@ -31,12 +35,10 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        // Home Cubit
         BlocProvider<HomeCubit>(
           create: (_) => HomeCubit(HomeRepository(ApiService()))..getHomeData(),
         ),
 
-        // Notification Cubit
         BlocProvider<NotificationCubit>(
           create: (_) =>
               NotificationCubit(NotificationRepository(ApiService()))
@@ -181,6 +183,8 @@ class HomeScreen extends StatelessWidget {
               onTap: (index) {
                 if (index == 2) {
                   _openNotifications(context);
+                } else if (index == 3) {
+                  _openProfile(context);
                 }
               },
             ),
@@ -194,7 +198,6 @@ class HomeScreen extends StatelessWidget {
   Future<void> _openNotifications(BuildContext context) async {
     final notificationCubit = context.read<NotificationCubit>();
 
-    // Refresh notifications when opening the screen
     notificationCubit.getNotifications();
 
     await Navigator.push(
@@ -207,6 +210,52 @@ class HomeScreen extends StatelessWidget {
           child: const NotificationsScreen(),
         ),
       ),
+    );
+  }
+
+  // Open Profile Screen
+  Future<void> _openProfile(BuildContext context) async {
+    final homeCubit = context.read<HomeCubit>();
+
+    final notificationCubit = context.read<NotificationCubit>();
+
+    await Navigator.push(
+      context,
+
+      MaterialPageRoute(
+        builder: (profileContext) {
+          return MultiBlocProvider(
+            providers: [
+              BlocProvider<HomeCubit>.value(value: homeCubit),
+
+              BlocProvider<NotificationCubit>.value(value: notificationCubit),
+            ],
+
+            child: ProfileScreen(
+              student: student,
+
+              onSignOut: () async {
+                await _signOut(profileContext);
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // Sign Out
+  Future<void> _signOut(BuildContext context) async {
+    await SessionService.logout();
+
+    if (!context.mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+
+      MaterialPageRoute(builder: (_) => SplashScreen()),
+
+      (route) => false,
     );
   }
 
