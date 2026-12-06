@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:student_app/core/theme/app_colors.dart';
 import 'package:student_app/core/theme/app_text_styles.dart';
@@ -33,17 +32,12 @@ class RankedDepartmentCard extends StatelessWidget {
     }
   }
 
-
-
   @override
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E8EF)),
         boxShadow: [
           BoxShadow(
             color: AppColors.black.withValues(alpha: 0.03),
@@ -52,112 +46,123 @@ class RankedDepartmentCard extends StatelessWidget {
           ),
         ],
       ),
-      child: ListTile(
-        contentPadding: EdgeInsets.zero,
-        minLeadingWidth: 0,
-        horizontalTitleGap: 8,
-        minVerticalPadding: 4,
-        dense: true,
-
-        // Rank number and department code
-        leading: SizedBox(
-          width: 82,
-          child: Row(
-            children: [
-              Container(
-                width: 28,
-                height: 30,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFFFE4),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '$rank',
-                  style: AppTextStyles.body.copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: departmentColor,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Text(
-                  department.code,
-                  style: AppTextStyles.button.copyWith(
-                    fontSize: 13,
-                    color: AppColors.white,
-                  ),
-                ),
-              ),
-            ],
+      child: Material(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE5E8EF)),
           ),
-        ),
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            minLeadingWidth: 0,
+            horizontalTitleGap: 8,
+            minVerticalPadding: 4,
+            dense: true,
 
-        // Department name and college
-        title: Text(
-          department.name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.body.copyWith(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        subtitle: Text(
-          department.collegeName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.caption.copyWith(
-            fontSize: 10,
-            color: const Color(0xFF9CA3AF),
-          ),
-        ),
-
-        // Move buttons and drag handle
-        trailing: SizedBox(
-          width: 62,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
+            // Rank number and department code
+            leading: SizedBox(
+              width: 82,
+              child: Row(
                 children: [
-                  _buildMoveButton(
-                    icon: Icons.keyboard_arrow_up,
-                    onPressed: onMoveUp,
+                  Container(
+                    width: 28,
+                    height: 30,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.cream,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '$rank',
+                      style: AppTextStyles.body.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 3),
-                  _buildMoveButton(
-                    icon: Icons.keyboard_arrow_down,
-                    onPressed: onMoveDown,
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: departmentColor,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Text(
+                      department.code,
+                      style: AppTextStyles.button.copyWith(
+                        fontSize: 13,
+                        color: AppColors.white,
+                      ),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(width: 4),
-              ReorderableDragStartListener(
-                index: itemIndex,
-                child: const SizedBox(
-                  width: 22,
-                  height: 44,
-                  child: Center(
-                    child: Icon(
-                      Icons.drag_indicator,
-                      color: Color(0xFFB8BEC9),
-                      size: 21,
+            ),
+
+            // Department name and college
+            title: Text(
+              department.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.body.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            subtitle: Text(
+              department.collegeName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.caption.copyWith(
+                fontSize: 10,
+                color: const Color(0xFF9CA3AF),
+              ),
+            ),
+
+            // Move buttons and drag handle
+            trailing: SizedBox(
+              width: 62,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildMoveButton(
+                        icon: Icons.keyboard_arrow_up,
+                        onPressed: onMoveUp,
+                      ),
+                      const SizedBox(height: 3),
+                      _buildMoveButton(
+                        icon: Icons.keyboard_arrow_down,
+                        onPressed: onMoveDown,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 4),
+                  ReorderableDragStartListener(
+                    index: itemIndex,
+                    child: const SizedBox(
+                      width: 22,
+                      height: 44,
+                      child: Center(
+                        child: Icon(
+                          Icons.drag_indicator,
+                          color: Color(0xFFB8BEC9),
+                          size: 21,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -174,10 +179,7 @@ class RankedDepartmentCard extends StatelessWidget {
       child: IconButton(
         onPressed: onPressed,
         padding: EdgeInsets.zero,
-        constraints: const BoxConstraints.tightFor(
-          width: 26,
-          height: 19,
-        ),
+        constraints: const BoxConstraints.tightFor(width: 26, height: 19),
         icon: Icon(
           icon,
           size: 17,
@@ -187,9 +189,7 @@ class RankedDepartmentCard extends StatelessWidget {
         ),
         style: IconButton.styleFrom(
           backgroundColor: const Color(0xFFF2F4F8),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(5),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
         ),
       ),
     );

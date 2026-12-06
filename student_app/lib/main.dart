@@ -15,7 +15,7 @@ class DeptPickApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'DeptPick',
       theme: AppTheme.lightTheme,
-      home: SplashScreen(),
+      home: SplashScreen()
     );
   }
 }

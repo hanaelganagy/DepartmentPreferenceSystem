@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:student_app/features/departments/data/models/department_model.dart';
 import '../../data/services/department_service.dart';
 import 'department_state.dart';
+import 'package:dio/dio.dart';
 
 class DepartmentCubit extends Cubit<DepartmentState> {
   final DepartmentService _departmentService;
@@ -35,10 +36,33 @@ class DepartmentCubit extends Cubit<DepartmentState> {
       emit(
         state.copyWith(
           status: DepartmentStatus.failure,
-          errorMessage: error.toString(),
+          errorMessage: _getErrorMessage(error),
         ),
       );
     }
+  }
+
+  String _getErrorMessage(Object error) {
+    if (error is DioException) {
+      final responseData = error.response?.data;
+
+      if (responseData is Map) {
+        final message = responseData['message'];
+
+        if (message is String && message.contains('Registration is not open')) {
+          return 'Department selection is currently unavailable because the registration period is closed. Please check back when registration opens.';
+        }
+      }
+
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.connectionError) {
+        return 'Please check your internet connection and try again.';
+      }
+    }
+
+    return 'We couldn’t load departments. Please try again later.';
   }
 
   // 2. Search departments.

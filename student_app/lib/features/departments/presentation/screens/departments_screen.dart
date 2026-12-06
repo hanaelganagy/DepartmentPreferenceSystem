@@ -1,177 +1,183 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:student_app/core/storage/session_service.dart';
 
 import 'package:student_app/core/theme/app_colors.dart';
 import 'package:student_app/core/theme/app_text_styles.dart';
+import 'package:student_app/core/widgets/deptpick_app_bar.dart';
+import 'package:student_app/core/widgets/deptpick_bottom_nav_bar.dart';
+import 'package:student_app/features/auth/models/student_model.dart';
 import 'package:student_app/features/departments/data/services/department_service.dart';
 import 'package:student_app/features/departments/presentation/cubit/department_cubit.dart';
 import 'package:student_app/features/departments/presentation/cubit/department_state.dart';
 import 'package:student_app/features/departments/presentation/widgets/department_card.dart';
 import 'package:student_app/features/departments/presentation/widgets/department_search_field.dart';
+import 'package:student_app/features/home/cubit/home_cubit.dart';
+import 'package:student_app/features/notifications/cubit/notification_cubit.dart';
+import 'package:student_app/features/notifications/cubit/notification_state.dart';
+import 'package:student_app/features/notifications/notifications_screen.dart';
 import 'package:student_app/features/preferences/presentation/screens/rank_preferences_screen.dart';
+import 'package:student_app/features/profile/pages/profile_screen.dart';
+import 'package:student_app/features/splash/splash_screen.dart';
 
 class AvailableDepartmentsScreen extends StatelessWidget {
-  const AvailableDepartmentsScreen({super.key});
+  final StudentModel student;
+  final HomeCubit homeCubit;
+  final NotificationCubit notificationCubit;
+
+  const AvailableDepartmentsScreen({
+    super.key,
+    required this.student,
+    required this.homeCubit,
+    required this.notificationCubit,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => DepartmentCubit(
-        departmentService: DepartmentService(),
-      )..loadDepartments(),
-      child: const _AvailableDepartmentsView(),
-    );
-  }
-}
-
-class _AvailableDepartmentsView extends StatelessWidget {
-  const _AvailableDepartmentsView();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
-
-      // App Bar
-      appBar: AppBar(
-        backgroundColor: AppColors.white,
-        automaticallyImplyLeading: false,
-        toolbarHeight: 80,
-        centerTitle: false,
-        surfaceTintColor: Colors.transparent,
-        title: Image.asset(
-          'assets/images/DeptPick Education Logo.png',
-          height: 65,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: homeCubit),
+        BlocProvider.value(value: notificationCubit),
+        BlocProvider(
+          create: (_) =>
+              DepartmentCubit(departmentService: DepartmentService())
+                ..loadDepartments(),
         ),
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 20),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: const Color(0xFFDCE2ED),
-              ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const IconButton(
-              onPressed: null,
-              icon: Icon(
-                Icons.notifications_none_rounded,
-                color: AppColors.primary,
-              ),
-            ),
+      ],
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF5F6FA),
+
+        // App Bar
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(80),
+
+          child: BlocBuilder<NotificationCubit, NotificationState>(
+            builder: (context, state) {
+              final hasUnread =
+                  state is NotificationSuccess && state.hasUnreadNotifications;
+
+              return DeptPickAppBar(
+                hasUnreadNotifications: hasUnread,
+
+                onNotificationTap: () {
+                  _openNotifications(context);
+                },
+              );
+            },
           ),
-        ],
-      ),
-
-      // Screen Body
-      body: SafeArea(
-        child: BlocBuilder<DepartmentCubit, DepartmentState>(
-          builder: (context, state) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (Navigator.canPop(context)) ...[
-                    TextButton.icon(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(
-                        Icons.arrow_back,
-                        size: 18,
+        ),
+        // Screen Body
+        body: SafeArea(
+          child: BlocBuilder<DepartmentCubit, DepartmentState>(
+            builder: (context, state) {
+              return SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (Navigator.canPop(context)) ...[
+                      TextButton.icon(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.arrow_back, size: 18),
+                        label: const Text('Back'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.primary,
+                          padding: EdgeInsets.zero,
+                        ),
                       ),
-                      label: const Text('Back'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.primary,
-                        padding: EdgeInsets.zero,
+                      const SizedBox(height: 14),
+                    ],
+
+                    // Section Label
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE9EEF9),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'GENERAL COMPUTERS',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 14),
+
+                    const SizedBox(height: 18),
+
+                    // Screen Title
+                    Text(
+                      'Available departments',
+                      style: AppTextStyles.heading.copyWith(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF20365D),
+                      ),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    // Screen Description
+                    Text(
+                      'All departments are included. Arrange them '
+                      'in your preferred order of priority.',
+                      style: AppTextStyles.caption.copyWith(
+                        fontSize: 13,
+                        height: 1.5,
+                        color: const Color(0xFF778398),
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // Search Field
+                    const DepartmentSearchField(),
+
+                    const SizedBox(height: 12),
+
+                    // Departments List
+                    _buildDepartments(context, state),
+
+                    const SizedBox(height: 10),
+
+                    // Navigate to Ranking Screen
+                    _buildRankButton(context, state),
                   ],
+                ),
+              );
+            },
+          ),
+        ),
+        bottomNavigationBar: DeptPickBottomNavBar(
+          currentIndex: 1,
 
-                  // Section Label
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE9EEF9),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'GENERAL COMPUTERS',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 18),
-
-                  // Screen Title
-                  Text(
-                    'Available departments',
-                    style: AppTextStyles.heading.copyWith(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w500,
-                      color: const Color(0xFF20365D),
-                    ),
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  // Screen Description
-                  Text(
-                    'All departments are included. Arrange them '
-                    'in your preferred order of priority.',
-                    style: AppTextStyles.caption.copyWith(
-                      fontSize: 13,
-                      height: 1.5,
-                      color: const Color(0xFF778398),
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Search Field
-                  const DepartmentSearchField(),
-
-                  const SizedBox(height: 12),
-
-                  // Departments List
-                  _buildDepartments(context, state),
-
-                  const SizedBox(height: 10),
-
-                  // Navigate to Ranking Screen
-                  _buildRankButton(context, state),
-                ],
-              ),
-            );
+          onTap: (index) {
+            if (index == 0) {
+              Navigator.pop(context);
+            } else if (index == 2) {
+              _openNotifications(context);
+            } else if (index == 3) {
+              _openProfile(context);
+            }
           },
         ),
       ),
-
-      bottomNavigationBar: _buildBottomNavigation(),
     );
   }
 
   // Departments List
-  Widget _buildDepartments(
-    BuildContext context,
-    DepartmentState state,
-  ) {
+  Widget _buildDepartments(BuildContext context, DepartmentState state) {
     switch (state.status) {
       case DepartmentStatus.initial:
       case DepartmentStatus.loading:
         return const Padding(
           padding: EdgeInsets.all(35),
-          child: Center(
-            child: CircularProgressIndicator(),
-          ),
+          child: Center(child: CircularProgressIndicator()),
         );
 
       case DepartmentStatus.failure:
@@ -179,11 +185,7 @@ class _AvailableDepartmentsView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.error_outline,
-                color: Colors.red,
-                size: 28,
-              ),
+              const Icon(Icons.error_outline, color: Colors.red, size: 28),
               const SizedBox(height: 8),
               Text(
                 state.errorMessage ?? 'Failed to load departments',
@@ -204,9 +206,7 @@ class _AvailableDepartmentsView extends StatelessWidget {
         if (state.filteredDepartments.isEmpty) {
           return const Padding(
             padding: EdgeInsets.all(25),
-            child: Center(
-              child: Text('No departments found'),
-            ),
+            child: Center(child: Text('No departments found')),
           );
         }
 
@@ -222,10 +222,7 @@ class _AvailableDepartmentsView extends StatelessWidget {
   }
 
   // Rank Button
-  Widget _buildRankButton(
-    BuildContext context,
-    DepartmentState state,
-  ) {
+  Widget _buildRankButton(BuildContext context, DepartmentState state) {
     return SizedBox(
       width: double.infinity,
       height: 48,
@@ -237,9 +234,20 @@ class _AvailableDepartmentsView extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => BlocProvider.value(
-                      value: context.read<DepartmentCubit>(),
-                      child: const RankDepartmentsScreen(),
+                    builder: (_) => MultiBlocProvider(
+                      providers: [
+                        BlocProvider<DepartmentCubit>.value(
+                          value: context.read<DepartmentCubit>(),
+                        ),
+                        BlocProvider<NotificationCubit>.value(
+                          value: notificationCubit,
+                        ),
+                      ],
+                      child: RankDepartmentsScreen(
+                        student: student,
+                        homeCubit: homeCubit,
+                        notificationCubit: notificationCubit,
+                      ),
                     ),
                   ),
                 );
@@ -260,48 +268,70 @@ class _AvailableDepartmentsView extends StatelessWidget {
           children: [
             Text(
               'Rank all departments',
-              style: AppTextStyles.button,
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
             ),
             SizedBox(width: 10),
-            Icon(
-              Icons.arrow_forward,
-              size: 19,
-            ),
+            Icon(Icons.arrow_forward, size: 19),
           ],
         ),
       ),
     );
   }
 
-  // Bottom Navigation
-  Widget _buildBottomNavigation() {
-    return BottomNavigationBar(
-      currentIndex: 1,
-      type: BottomNavigationBarType.fixed,
-      backgroundColor: AppColors.white,
-      selectedItemColor: AppColors.primary,
-      unselectedItemColor: const Color(0xFF9CA3AF),
-      elevation: 0,
-      selectedFontSize: 10,
-      unselectedFontSize: 10,
-      items: const [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.home_outlined),
-          label: 'Home',
+  // Open Notifications Screen
+  Future<void> _openNotifications(BuildContext context) async {
+    final notificationCubit = context.read<NotificationCubit>();
+
+    notificationCubit.getNotifications();
+
+    await Navigator.push(
+      context,
+
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: notificationCubit,
+
+          child: const NotificationsScreen(),
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.description_outlined),
-          label: 'Application',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.notifications_none),
-          label: 'Notifications',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.person_outline),
-          label: 'Profile',
-        ),
-      ],
+      ),
+    );
+  }
+
+  // Open Profile Screen
+  Future<void> _openProfile(BuildContext context) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (profileContext) {
+          return MultiBlocProvider(
+            providers: [
+              BlocProvider<HomeCubit>.value(value: homeCubit),
+              BlocProvider<NotificationCubit>.value(value: notificationCubit),
+            ],
+            child: ProfileScreen(
+              student: student,
+              onSignOut: () async {
+                await _signOut(profileContext);
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // Sign Out
+  Future<void> _signOut(BuildContext context) async {
+    await SessionService.logout();
+
+    if (!context.mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+
+      MaterialPageRoute(builder: (_) => SplashScreen()),
+
+      (route) => false,
     );
   }
 }

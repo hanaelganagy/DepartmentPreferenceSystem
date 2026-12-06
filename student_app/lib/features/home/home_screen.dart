@@ -10,6 +10,7 @@ import 'package:student_app/core/widgets/deptpick_bottom_nav_bar.dart';
 
 import 'package:student_app/features/auth/models/student_model.dart';
 import 'package:student_app/features/academic_profile/widgets/student_info_card.dart';
+import 'package:student_app/features/departments/presentation/screens/departments_screen.dart';
 
 import 'package:student_app/features/notifications/cubit/notification_cubit.dart';
 import 'package:student_app/features/notifications/cubit/notification_state.dart';
@@ -137,6 +138,21 @@ class HomeScreen extends StatelessWidget {
                             if (state.registrationStatus != null)
                               RegistrationCard(
                                 registrationStatus: state.registrationStatus!,
+                                onBrowseDepartments: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          AvailableDepartmentsScreen(
+                                            student: student,
+                                            homeCubit: context
+                                                .read<HomeCubit>(),
+                                            notificationCubit: context
+                                                .read<NotificationCubit>(),
+                                          ),
+                                    ),
+                                  );
+                                },
                               )
                             else
                               _buildErrorCard(
