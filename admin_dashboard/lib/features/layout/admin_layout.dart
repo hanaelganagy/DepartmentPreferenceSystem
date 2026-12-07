@@ -4,12 +4,20 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/networking/api_service.dart';
 import '../../core/theme/app_colors.dart';
 
+// Authentication
 import '../auth/cubit/admin_auth_cubit.dart';
 
+// Registration
 import '../registration/cubit/registration_cubit.dart';
 import '../registration/repository/registration_repository.dart';
 import '../registration/screens/registration_screen.dart';
 
+// Dashboard
+import '../dashboard/cubit/dashboard_cubit.dart';
+import '../dashboard/repository/dashboard_repository.dart';
+import '../dashboard/screens/dashboard_screen.dart';
+
+// Layout Widgets
 import 'widgets/admin_header.dart';
 import 'widgets/admin_sidebar.dart';
 
@@ -41,12 +49,14 @@ class _AdminLayoutBody extends StatefulWidget {
 class _AdminLayoutBodyState extends State<_AdminLayoutBody> {
   int _selectedIndex = 0;
 
+  // Navigation
   void _changePage(int index) {
     setState(() {
       _selectedIndex = index;
     });
   }
 
+  // Logout
   void _logout() {
     context.read<AdminAuthCubit>().logout();
   }
@@ -60,6 +70,7 @@ class _AdminLayoutBodyState extends State<_AdminLayoutBody> {
         return Scaffold(
           backgroundColor: AppColors.background,
 
+          // Mobile Drawer
           drawer: isDesktop
               ? null
               : Drawer(
@@ -77,6 +88,7 @@ class _AdminLayoutBodyState extends State<_AdminLayoutBody> {
           body: SafeArea(
             child: Row(
               children: [
+                // Desktop Sidebar
                 if (isDesktop)
                   AdminSidebar(
                     selectedIndex: _selectedIndex,
@@ -84,9 +96,11 @@ class _AdminLayoutBodyState extends State<_AdminLayoutBody> {
                     onLogout: _logout,
                   ),
 
+                // Main Content
                 Expanded(
                   child: Column(
                     children: [
+                      // Admin Header
                       Builder(
                         builder: (context) {
                           return AdminHeader(
@@ -101,6 +115,7 @@ class _AdminLayoutBodyState extends State<_AdminLayoutBody> {
                         },
                       ),
 
+                      // Selected Page
                       Expanded(child: _buildPage()),
                     ],
                   ),
@@ -113,11 +128,23 @@ class _AdminLayoutBodyState extends State<_AdminLayoutBody> {
     );
   }
 
+  // Page Navigation
   Widget _buildPage() {
     switch (_selectedIndex) {
+      // Dashboard
+      case 0:
+        return BlocProvider<DashboardCubit>(
+          create: (context) =>
+              DashboardCubit(DashboardRepository(context.read<ApiService>()))
+                ..loadDashboard(),
+          child: const DashboardScreen(),
+        );
+
+      // Registration Period
       case 1:
         return const RegistrationScreen();
 
+      // Other Pages
       default:
         return Padding(
           padding: const EdgeInsets.all(24),
