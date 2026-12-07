@@ -8,6 +8,7 @@ import 'features/auth/cubit/admin_auth_cubit.dart';
 import 'features/auth/cubit/admin_auth_state.dart';
 import 'features/auth/repository/admin_auth_repository.dart';
 import 'features/auth/screens/admin_login_screen.dart';
+import 'features/layout/admin_layout.dart';
 
 void main() {
   runApp(const DeptPickHubApp());
@@ -20,41 +21,19 @@ class DeptPickHubApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return RepositoryProvider<ApiService>(
       create: (_) => ApiService(),
-
       child: RepositoryProvider<AdminAuthRepository>(
         create: (context) => AdminAuthRepository(context.read<ApiService>()),
-
         child: BlocProvider<AdminAuthCubit>(
           create: (context) =>
               AdminAuthCubit(context.read<AdminAuthRepository>()),
-
           child: MaterialApp(
             title: 'DeptPick Hub',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
-
             home: BlocBuilder<AdminAuthCubit, AdminAuthState>(
               builder: (context, state) {
                 if (state is AdminAuthSuccess) {
-                  return Scaffold(
-                    body: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('Welcome, ${state.auth.admin.fullName}'),
-
-                          const SizedBox(height: 20),
-
-                          ElevatedButton(
-                            onPressed: () {
-                              context.read<AdminAuthCubit>().logout();
-                            },
-                            child: const Text('Sign out'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
+                  return AdminLayout(adminName: state.auth.admin.fullName);
                 }
 
                 return const AdminLoginScreen();
