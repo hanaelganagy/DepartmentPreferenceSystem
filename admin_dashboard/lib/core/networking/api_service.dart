@@ -13,7 +13,6 @@ class ApiService {
     ),
   );
 
-  // GET Request
   Future<dynamic> get(
     String endpoint, {
     Map<String, dynamic>? queryParameters,
@@ -23,19 +22,24 @@ class ApiService {
     return response.data;
   }
 
-  // POST Request
-  Future<dynamic> post(String endpoint, {Map<String, dynamic>? data}) async {
-    final response = await dio.post(endpoint, data: data);
+  Future<dynamic> post(
+    String endpoint, {
+    Map<String, dynamic>? data,
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    final response = await dio.post(
+      endpoint,
+      data: data,
+      queryParameters: queryParameters,
+    );
 
     return response.data;
   }
 
-  // Set Admin Authorization Token
   void setToken(String token) {
     dio.options.headers['Authorization'] = 'Bearer $token';
   }
 
-  // Remove Token
   void clearToken() {
     dio.options.headers.remove('Authorization');
   }

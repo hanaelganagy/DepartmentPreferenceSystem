@@ -1,21 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/networking/api_service.dart';
 import '../../core/theme/app_colors.dart';
+
 import '../auth/cubit/admin_auth_cubit.dart';
+
+import '../registration/cubit/registration_cubit.dart';
+import '../registration/repository/registration_repository.dart';
+import '../registration/screens/registration_screen.dart';
+
 import 'widgets/admin_header.dart';
 import 'widgets/admin_sidebar.dart';
 
-class AdminLayout extends StatefulWidget {
+class AdminLayout extends StatelessWidget {
   final String adminName;
 
   const AdminLayout({super.key, required this.adminName});
 
   @override
-  State<AdminLayout> createState() => _AdminLayoutState();
+  Widget build(BuildContext context) {
+    return BlocProvider<RegistrationCubit>(
+      create: (context) =>
+          RegistrationCubit(RegistrationRepository(context.read<ApiService>()))
+            ..getStatus(),
+      child: _AdminLayoutBody(adminName: adminName),
+    );
+  }
 }
 
-class _AdminLayoutState extends State<AdminLayout> {
+class _AdminLayoutBody extends StatefulWidget {
+  final String adminName;
+
+  const _AdminLayoutBody({required this.adminName});
+
+  @override
+  State<_AdminLayoutBody> createState() => _AdminLayoutBodyState();
+}
+
+class _AdminLayoutBodyState extends State<_AdminLayoutBody> {
   int _selectedIndex = 0;
 
   void _changePage(int index) {
@@ -37,7 +60,6 @@ class _AdminLayoutState extends State<AdminLayout> {
         return Scaffold(
           backgroundColor: AppColors.background,
 
-          // Sidebar for small screens
           drawer: isDesktop
               ? null
               : Drawer(
@@ -55,7 +77,6 @@ class _AdminLayoutState extends State<AdminLayout> {
           body: SafeArea(
             child: Row(
               children: [
-                // Desktop Sidebar
                 if (isDesktop)
                   AdminSidebar(
                     selectedIndex: _selectedIndex,
@@ -63,7 +84,6 @@ class _AdminLayoutState extends State<AdminLayout> {
                     onLogout: _logout,
                   ),
 
-                // Main Content
                 Expanded(
                   child: Column(
                     children: [
@@ -94,19 +114,25 @@ class _AdminLayoutState extends State<AdminLayout> {
   }
 
   Widget _buildPage() {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: Text(
-          AdminSidebar.titles[_selectedIndex],
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
+    switch (_selectedIndex) {
+      case 1:
+        return const RegistrationScreen();
+
+      default:
+        return Padding(
+          padding: const EdgeInsets.all(24),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Text(
+              AdminSidebar.titles[_selectedIndex],
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
-        ),
-      ),
-    );
+        );
+    }
   }
 }
