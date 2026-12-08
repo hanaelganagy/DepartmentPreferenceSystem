@@ -4,6 +4,7 @@ enum PreferencesStatus {
   success,
   draftSaved,
   draftLoaded,
+  confirmed,
   failure,
 }
 

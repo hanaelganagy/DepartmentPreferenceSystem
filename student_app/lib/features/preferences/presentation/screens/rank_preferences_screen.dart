@@ -54,30 +54,17 @@ class RankDepartmentsScreen extends StatelessWidget {
 
             if (state.status == PreferencesStatus.draftSaved) {
               final preferencesCubit = context.read<PreferencesCubit>();
-
               final departmentState = context.read<DepartmentCubit>().state;
 
-              final orderedDepartments = departmentState.departmentOrderIds
-                  .map(
-                    (id) => departmentState.departments.firstWhere(
-                      (department) => department.id == id,
-                    ),
-                  )
-                  .toList();
+              final departmentsById = {
+                for (final department in departmentState.departments)
+                  department.id: department,
+              };
 
-              final Widget nextScreen = preferencesCubit.reviewAfterSave
-                  ? ReviewApplicationScreen(
-                      departments: orderedDepartments,
-                      student: student,
-                      homeCubit: homeCubit,
-                      notificationCubit: notificationCubit,
-                    )
-                  : DraftSavedScreen(
-                      departments: orderedDepartments,
-                      student: student,
-                      homeCubit: homeCubit,
-                      notificationCubit: notificationCubit,
-                    );
+              final orderedDepartments = departmentState.departmentOrderIds
+                  .where(departmentsById.containsKey)
+                  .map((id) => departmentsById[id]!)
+                  .toList();
 
               Navigator.push(
                 context,
@@ -92,7 +79,12 @@ class RankDepartmentsScreen extends StatelessWidget {
                         value: notificationCubit,
                       ),
                     ],
-                    child: nextScreen,
+                    child: DraftSavedScreen(
+                      departments: orderedDepartments,
+                      student: student,
+                      homeCubit: homeCubit,
+                      notificationCubit: notificationCubit,
+                    ),
                   ),
                 ),
               );
@@ -284,14 +276,62 @@ class RankDepartmentsScreen extends StatelessWidget {
                                 height: 40,
                                 child: ElevatedButton(
                                   onPressed: () {
-                                    final departmentIds = context
+                                    final departmentState = context
                                         .read<DepartmentCubit>()
-                                        .state
-                                        .departmentOrderIds;
+                                        .state;
 
-                                    context.read<PreferencesCubit>().saveDraft(
-                                      departmentIds,
-                                      reviewAfterSave: true,
+                                    final departmentsById = {
+                                      for (final department
+                                          in departmentState.departments)
+                                        department.id: department,
+                                    };
+
+                                    final orderedDepartments = departmentState
+                                        .departmentOrderIds
+                                        .where(departmentsById.containsKey)
+                                        .map((id) => departmentsById[id]!)
+                                        .toList();
+
+                                    if (orderedDepartments.length != 3) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'Please make sure all departments are loaded.',
+                                          ),
+                                        ),
+                                      );
+                                      return;
+                                    }
+
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => MultiBlocProvider(
+                                          providers: [
+                                            BlocProvider<
+                                              PreferencesCubit
+                                            >.value(
+                                              value: context
+                                                  .read<PreferencesCubit>(),
+                                            ),
+                                            BlocProvider<HomeCubit>.value(
+                                              value: homeCubit,
+                                            ),
+                                            BlocProvider<
+                                              NotificationCubit
+                                            >.value(value: notificationCubit),
+                                          ],
+                                          child: ReviewApplicationScreen(
+                                            departments: orderedDepartments,
+                                            student: student,
+                                            homeCubit: homeCubit,
+                                            notificationCubit:
+                                                notificationCubit,
+                                          ),
+                                        ),
+                                      ),
                                     );
                                   },
 
