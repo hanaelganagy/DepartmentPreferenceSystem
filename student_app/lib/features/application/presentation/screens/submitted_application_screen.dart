@@ -182,7 +182,9 @@ class _SubmittedApplicationViewState extends State<_SubmittedApplicationView> {
               : registrationClosesAt.difference(now);
 
           final isUpdateWindowOpen =
-              editDeadline != null && DateTime.now().isBefore(editDeadline);
+              registration?.isOpen == true &&
+              editDeadline != null &&
+              now.isBefore(editDeadline);
 
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
