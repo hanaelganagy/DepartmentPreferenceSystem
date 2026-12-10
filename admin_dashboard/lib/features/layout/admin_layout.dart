@@ -17,8 +17,14 @@ import '../dashboard/cubit/dashboard_cubit.dart';
 import '../dashboard/repository/dashboard_repository.dart';
 import '../dashboard/screens/dashboard_screen.dart';
 
+// Students
+import '../students/cubit/students_cubit.dart';
+import '../students/repository/students_repository.dart';
+import '../students/screens/students_screen.dart';
+
 // Applications
 import '../applications/presentation/cubit/application_cubit.dart';
+
 import 'package:admin_dashboard/features/applications/data/repository/application_repository.dart';
 import 'package:admin_dashboard/features/applications/presentation/screens/application_screen.dart';
 
@@ -148,6 +154,19 @@ class _AdminLayoutBodyState extends State<_AdminLayoutBody> {
       // Registration Period
       case 1:
         return const RegistrationScreen();
+
+      // Students
+      case 2:
+        return BlocProvider<StudentsCubit>(
+          create: (context) =>
+              StudentsCubit(StudentsRepository(context.read<ApiService>()))
+                ..getStudents(),
+          child: Builder(
+            builder: (context) {
+              return StudentsScreen(cubit: context.read<StudentsCubit>());
+            },
+          ),
+        );
 
       // Applications
       case 3:
