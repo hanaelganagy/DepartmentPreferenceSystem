@@ -6,6 +6,8 @@ import 'package:student_app/core/theme/app_colors.dart';
 import 'package:student_app/core/theme/app_text_styles.dart';
 import 'package:student_app/core/widgets/deptpick_app_bar.dart';
 import 'package:student_app/core/widgets/deptpick_bottom_nav_bar.dart';
+import 'package:student_app/features/application/presentation/cubit/application_cubit.dart';
+import 'package:student_app/features/application/presentation/screens/submitted_application_screen.dart';
 import 'package:student_app/features/auth/models/student_model.dart';
 import 'package:student_app/features/departments/data/services/department_service.dart';
 import 'package:student_app/features/departments/presentation/cubit/department_cubit.dart';
@@ -222,6 +224,7 @@ class AvailableDepartmentsScreen extends StatelessWidget {
   }
 
   // Rank Button
+
   Widget _buildRankButton(BuildContext context, DepartmentState state) {
     return SizedBox(
       width: double.infinity,
@@ -230,27 +233,59 @@ class AvailableDepartmentsScreen extends StatelessWidget {
         onPressed:
             state.status == DepartmentStatus.success &&
                 state.departments.isNotEmpty
-            ? () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => MultiBlocProvider(
-                      providers: [
-                        BlocProvider<DepartmentCubit>.value(
-                          value: context.read<DepartmentCubit>(),
+            ? () async {
+                try {
+                  final application = await context
+                      .read<ApplicationCubit>()
+                      .checkConfirmedApplication();
+
+                  if (!context.mounted) return;
+
+                  if (application != null) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SubmittedApplicationScreen(
+                          student: student,
+                          homeCubit: homeCubit,
+                          notificationCubit: notificationCubit,
                         ),
-                        BlocProvider<NotificationCubit>.value(
-                          value: notificationCubit,
+                      ),
+                    );
+                    return;
+                  }
+
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => MultiBlocProvider(
+                        providers: [
+                          BlocProvider<DepartmentCubit>.value(
+                            value: context.read<DepartmentCubit>(),
+                          ),
+                          BlocProvider<NotificationCubit>.value(
+                            value: notificationCubit,
+                          ),
+                        ],
+                        child: RankDepartmentsScreen(
+                          student: student,
+                          homeCubit: homeCubit,
+                          notificationCubit: notificationCubit,
                         ),
-                      ],
-                      child: RankDepartmentsScreen(
-                        student: student,
-                        homeCubit: homeCubit,
-                        notificationCubit: notificationCubit,
                       ),
                     ),
-                  ),
-                );
+                  );
+                } catch (error) {
+                  if (!context.mounted) return;
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Could not check your application. Please try again.',
+                      ),
+                    ),
+                  );
+                }
               }
             : null,
         style: ElevatedButton.styleFrom(

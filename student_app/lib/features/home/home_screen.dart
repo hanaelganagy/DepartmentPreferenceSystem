@@ -7,6 +7,10 @@ import 'package:student_app/core/storage/session_service.dart';
 
 import 'package:student_app/core/widgets/deptpick_app_bar.dart';
 import 'package:student_app/core/widgets/deptpick_bottom_nav_bar.dart';
+import 'package:student_app/features/application/data/services/application_service.dart';
+import 'package:student_app/features/application/presentation/cubit/application_cubit.dart';
+import 'package:student_app/features/application/presentation/screens/registration_closed_screen.dart';
+import 'package:student_app/features/application/presentation/screens/submitted_application_screen.dart';
 
 import 'package:student_app/features/auth/models/student_model.dart';
 import 'package:student_app/features/academic_profile/widgets/student_info_card.dart';
@@ -138,20 +142,79 @@ class HomeScreen extends StatelessWidget {
                             if (state.registrationStatus != null)
                               RegistrationCard(
                                 registrationStatus: state.registrationStatus!,
-                                onBrowseDepartments: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          AvailableDepartmentsScreen(
-                                            student: student,
-                                            homeCubit: context
-                                                .read<HomeCubit>(),
-                                            notificationCubit: context
-                                                .read<NotificationCubit>(),
-                                          ),
-                                    ),
-                                  );
+                                onBrowseDepartments: () async {
+                                  final registrationStatus =
+                                      state.registrationStatus!;
+
+                                  try {
+                                    // Check whether the student already has a confirmed application.
+                                    final application = await context
+                                        .read<ApplicationCubit>()
+                                        .checkConfirmedApplication();
+
+                                    if (!context.mounted) return;
+
+                                    // A confirmed application always opens its details first.
+                                    if (application != null) {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              SubmittedApplicationScreen(
+                                                student: student,
+                                                homeCubit: context
+                                                    .read<HomeCubit>(),
+                                                notificationCubit: context
+                                                    .read<NotificationCubit>(),
+                                              ),
+                                        ),
+                                      );
+                                      return;
+                                    }
+
+                                    // No confirmed application and registration is closed.
+                                    if (!registrationStatus.isOpen) {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              RegistrationClosedScreen(
+                                                notificationCubit: context
+                                                    .read<NotificationCubit>(),
+                                                closesAt: registrationStatus
+                                                    .closesAt
+                                                    ?.toIso8601String(),
+                                              ),
+                                        ),
+                                      );
+                                      return;
+                                    }
+
+                                    // Registration is open and the student has not submitted yet.
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            AvailableDepartmentsScreen(
+                                              student: student,
+                                              homeCubit: context
+                                                  .read<HomeCubit>(),
+                                              notificationCubit: context
+                                                  .read<NotificationCubit>(),
+                                            ),
+                                      ),
+                                    );
+                                  } catch (error) {
+                                    if (!context.mounted) return;
+
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Could not check your application. Please try again.',
+                                        ),
+                                      ),
+                                    );
+                                  }
                                 },
                               )
                             else

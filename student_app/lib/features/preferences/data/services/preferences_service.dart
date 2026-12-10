@@ -15,6 +15,7 @@ class PreferencesService {
   }
 
   // Get Saved Draft
+
   Future<dynamic> getDraft() async {
     return await _apiService.get('Preferences/draft', requiresAuth: true);
   }
@@ -31,5 +32,14 @@ class PreferencesService {
   // Get Confirmed Preferences
   Future<dynamic> getMyPreferences() async {
     return await _apiService.get('Preferences/me', requiresAuth: true);
+  }
+
+  // Update Confirmed Preferences
+  Future<dynamic> updateMyPreferences(List<int> departmentIds) async {
+    return await _apiService.put(
+      'Preferences/me/edit',
+      data: {'departmentIds': departmentIds},
+      requiresAuth: true,
+    );
   }
 }

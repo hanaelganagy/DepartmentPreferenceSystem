@@ -1,44 +1,84 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:student_app/features/departments/data/models/department_model.dart';
-import '../../data/services/department_service.dart';
-import 'department_state.dart';
 import 'package:dio/dio.dart';
+
+import 'package:student_app/features/departments/data/models/department_model.dart';
+import 'package:student_app/features/departments/data/services/department_service.dart';
+import 'package:student_app/features/preferences/data/services/preferences_service.dart';
+
+import 'department_state.dart';
 
 class DepartmentCubit extends Cubit<DepartmentState> {
   final DepartmentService _departmentService;
+  final PreferencesService _preferencesService;
 
-  DepartmentCubit({required DepartmentService departmentService})
-    : _departmentService = departmentService,
-      super(const DepartmentState());
+  DepartmentCubit({
+    required DepartmentService departmentService,
+    PreferencesService? preferencesService,
+  }) : _departmentService = departmentService,
+       _preferencesService = preferencesService ?? PreferencesService(),
+       super(const DepartmentState());
 
-  // 1. Load departments from API.
   Future<void> loadDepartments() async {
-    emit(state.copyWith(status: DepartmentStatus.loading, clearError: true));
+    emit(state.copyWith(
+      status: DepartmentStatus.loading,
+      clearError: true,
+    ));
 
     try {
       final departments = await _departmentService.getDepartments();
 
-      // Create the initial priority order from API department IDs.
-      final departmentOrderIds = departments
+      // Default order from API.
+      var departmentOrderIds = departments
           .map((department) => department.id)
           .toList();
 
-      emit(
-        state.copyWith(
-          status: DepartmentStatus.success,
-          departments: departments,
-          filteredDepartments: departments,
-          departmentOrderIds: departmentOrderIds,
-          clearError: true,
-        ),
-      );
+      // Try to restore the saved draft order.
+      try {
+        final draft = await _preferencesService.getDraft();
+
+        if (draft is Map && draft['preferences'] is List) {
+          final preferences = draft['preferences'] as List;
+
+          final savedOrder = preferences
+              .whereType<Map>()
+              .toList()
+            ..sort((a, b) {
+              final priorityA = a['priority'] as int;
+              final priorityB = b['priority'] as int;
+              return priorityA.compareTo(priorityB);
+            });
+
+          final savedIds = savedOrder
+              .map((item) => item['departmentId'])
+              .whereType<int>()
+              .toList();
+
+          // Restore only if all loaded departments are represented.
+          if (savedIds.length == departments.length &&
+              savedIds.toSet().length == departments.length &&
+              departments.every(
+                (department) => savedIds.contains(department.id),
+              )) {
+            departmentOrderIds = savedIds;
+          }
+        }
+      } catch (error) {
+        // No saved draft or draft request failed.
+        // Keep the default department order.
+      }
+
+      emit(state.copyWith(
+        status: DepartmentStatus.success,
+        departments: departments,
+        filteredDepartments: departments,
+        departmentOrderIds: departmentOrderIds,
+        clearError: true,
+      ));
     } catch (error) {
-      emit(
-        state.copyWith(
-          status: DepartmentStatus.failure,
-          errorMessage: _getErrorMessage(error),
-        ),
-      );
+      emit(state.copyWith(
+        status: DepartmentStatus.failure,
+        errorMessage: _getErrorMessage(error),
+      ));
     }
   }
 
@@ -49,7 +89,8 @@ class DepartmentCubit extends Cubit<DepartmentState> {
       if (responseData is Map) {
         final message = responseData['message'];
 
-        if (message is String && message.contains('Registration is not open')) {
+        if (message is String &&
+            message.contains('Registration is not open')) {
           return 'Department selection is currently unavailable because the registration period is closed. Please check back when registration opens.';
         }
       }
@@ -65,19 +106,18 @@ class DepartmentCubit extends Cubit<DepartmentState> {
     return 'We couldn’t load departments. Please try again later.';
   }
 
-  // 2. Search departments.
   void searchDepartments(String query) {
-    final filteredDepartments = _filterDepartments(state.departments, query);
-
-    emit(
-      state.copyWith(
-        searchQuery: query,
-        filteredDepartments: List.unmodifiable(filteredDepartments),
-      ),
+    final filteredDepartments = _filterDepartments(
+      state.departments,
+      query,
     );
+
+    emit(state.copyWith(
+      searchQuery: query,
+      filteredDepartments: List.unmodifiable(filteredDepartments),
+    ));
   }
 
-  // Filter departments by name, code, or college name.
   List<Department> _filterDepartments(
     List<Department> departments,
     String query,
@@ -95,7 +135,6 @@ class DepartmentCubit extends Cubit<DepartmentState> {
     }).toList();
   }
 
-  // 3. Reorder departments according to student priority.
   void reorderDepartments(int oldIndex, int newIndex) {
     if (state.status != DepartmentStatus.success) return;
 
@@ -111,9 +150,10 @@ class DepartmentCubit extends Cubit<DepartmentState> {
     if (oldIndex == newIndex) return;
 
     final movedDepartmentId = updatedIds.removeAt(oldIndex);
-
     updatedIds.insert(newIndex, movedDepartmentId);
 
-    emit(state.copyWith(departmentOrderIds: List.unmodifiable(updatedIds)));
+    emit(state.copyWith(
+      departmentOrderIds: List.unmodifiable(updatedIds),
+    ));
   }
 }

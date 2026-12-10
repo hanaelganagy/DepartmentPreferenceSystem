@@ -22,6 +22,12 @@ import '../students/cubit/students_cubit.dart';
 import '../students/repository/students_repository.dart';
 import '../students/screens/students_screen.dart';
 
+// Applications
+import '../applications/presentation/cubit/application_cubit.dart';
+
+import 'package:admin_dashboard/features/applications/data/repository/application_repository.dart';
+import 'package:admin_dashboard/features/applications/presentation/screens/application_screen.dart';
+
 // Layout Widgets
 import 'widgets/admin_header.dart';
 import 'widgets/admin_sidebar.dart';
@@ -160,6 +166,15 @@ class _AdminLayoutBodyState extends State<_AdminLayoutBody> {
               return StudentsScreen(cubit: context.read<StudentsCubit>());
             },
           ),
+        );
+
+      // Applications
+      case 3:
+        return BlocProvider<ApplicationCubit>(
+          create: (context) => ApplicationCubit(
+            ApplicationRepository(context.read<ApiService>()),
+          ),
+          child: const ApplicationsScreen(),
         );
 
       // Other Pages

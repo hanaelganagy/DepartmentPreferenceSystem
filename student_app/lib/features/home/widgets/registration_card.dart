@@ -219,7 +219,7 @@ class _RegistrationCardState extends State<RegistrationCard> {
             height: 48,
 
             child: ElevatedButton(
-              onPressed: isOpen ? widget.onBrowseDepartments : null,
+              onPressed: widget.onBrowseDepartments,
 
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.secondary,
