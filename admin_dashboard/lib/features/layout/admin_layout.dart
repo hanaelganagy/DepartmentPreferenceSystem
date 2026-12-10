@@ -17,6 +17,11 @@ import '../dashboard/cubit/dashboard_cubit.dart';
 import '../dashboard/repository/dashboard_repository.dart';
 import '../dashboard/screens/dashboard_screen.dart';
 
+// Applications
+import '../applications/presentation/cubit/application_cubit.dart';
+import 'package:admin_dashboard/features/applications/data/repository/application_repository.dart';
+import 'package:admin_dashboard/features/applications/presentation/screens/application_screen.dart';
+
 // Layout Widgets
 import 'widgets/admin_header.dart';
 import 'widgets/admin_sidebar.dart';
@@ -143,6 +148,15 @@ class _AdminLayoutBodyState extends State<_AdminLayoutBody> {
       // Registration Period
       case 1:
         return const RegistrationScreen();
+
+      // Applications
+      case 3:
+        return BlocProvider<ApplicationCubit>(
+          create: (context) => ApplicationCubit(
+            ApplicationRepository(context.read<ApiService>()),
+          ),
+          child: const ApplicationsScreen(),
+        );
 
       // Other Pages
       default:
