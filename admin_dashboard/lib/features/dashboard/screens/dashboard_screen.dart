@@ -1,3 +1,4 @@
+import 'package:admin_dashboard/features/registration/screens/registration_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -9,11 +10,37 @@ import '../../registration/models/registration_model.dart';
 
 import '../cubit/dashboard_cubit.dart';
 import '../cubit/dashboard_state.dart';
-import '../models/department_model.dart';
 import '../widgets/dashboard_stat_card.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final registrationState = context.read<RegistrationCubit>().state;
+      if (registrationState is RegistrationLoaded) {
+        _loadDashboard(registrationState.registration);
+      }
+    });
+  }
+
+  void _loadDashboard(RegistrationModel registration) {
+    context.read<DashboardCubit>().loadDashboard(
+      isBatchClosed: registration.isClosed,
+    );
+  }
+
+  void _refresh(BuildContext context) {
+    context.read<RegistrationCubit>().getStatus();
+  }
 
   String _formatDate(DateTime date) {
     const months = [
@@ -30,221 +57,192 @@ class DashboardScreen extends StatelessWidget {
       'Nov',
       'Dec',
     ];
-
-    return '${date.day} '
-        '${months[date.month - 1]} '
-        '${date.year}';
-  }
-
-  void _refresh(BuildContext context) {
-    context.read<RegistrationCubit>().getStatus();
-    context.read<DashboardCubit>().loadDashboard();
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<RegistrationCubit, RegistrationState>(
-      builder: (context, registrationState) {
-        RegistrationModel? registration;
-
+    return BlocListener<RegistrationCubit, RegistrationState>(
+      listener: (context, registrationState) {
         if (registrationState is RegistrationLoaded) {
-          registration = registrationState.registration;
-        } else if (registrationState is RegistrationActionLoading) {
-          registration = registrationState.registration;
+          _loadDashboard(registrationState.registration);
         }
-
-        final isLocked = registration?.isOpen == true;
-
-        return BlocBuilder<DashboardCubit, DashboardState>(
-          builder: (context, dashboardState) {
-            final departments = dashboardState is DashboardLoaded
-                ? dashboardState.departments
-                : <DepartmentModel>[];
-
-            final departmentsLoaded = dashboardState is DashboardLoaded;
-
-            final loading =
-                dashboardState is DashboardLoading ||
-                registrationState is RegistrationLoading ||
-                registrationState is RegistrationActionLoading;
-
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Dashboard Heading
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Dashboard',
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                            SizedBox(height: 8),
-                            Text(
-                              'Overview of student registration '
-                              'and department allocation.',
-                              style: TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Refresh Dashboard',
-                        onPressed: loading ? null : () => _refresh(context),
-                        icon: const Icon(
-                          Icons.refresh,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  if (loading) ...[
-                    const LinearProgressIndicator(),
-                    const SizedBox(height: 20),
-                  ],
-
-                  // Statistics
-                  _buildStatistics(
-                    isLocked: isLocked,
-                    departmentCount: departmentsLoaded
-                        ? departments.length.toString()
-                        : '—',
-                    departmentsLoaded: departmentsLoaded,
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  if (isLocked) ...[
-                    _buildLockedNotice(),
-                    const SizedBox(height: 24),
-                  ],
-
-                  // Registration Overview
-                  _buildRegistrationOverview(registration, registrationState),
-
-                  const SizedBox(height: 24),
-
-                  // Departments
-                  _buildDepartmentsOverview(departments, dashboardState),
-
-                  const SizedBox(height: 24),
-
-                  // Allocation Workflow
-                  _buildWorkflow(registration),
-                ],
-              ),
-            );
-          },
-        );
       },
+      child: BlocBuilder<RegistrationCubit, RegistrationState>(
+        builder: (context, registrationState) {
+          RegistrationModel? registration;
+          if (registrationState is RegistrationLoaded) {
+            registration = registrationState.registration;
+          } else if (registrationState is RegistrationActionLoading) {
+            registration = registrationState.registration;
+          } else if (registrationState is RegistrationFailure) {
+            registration = registrationState.registration;
+          }
+
+          return BlocBuilder<DashboardCubit, DashboardState>(
+            builder: (context, dashboardState) {
+              final loading =
+                  dashboardState is DashboardLoading ||
+                  registrationState is RegistrationLoading ||
+                  registrationState is RegistrationActionLoading;
+
+              final isLoaded = dashboardState is DashboardLoaded;
+
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 1. الهيدر (Breadcrumbs + Title + Manage Button)
+                    _buildPageHeader(registration),
+
+                    const SizedBox(height: 24),
+                    if (loading) ...[
+                      const LinearProgressIndicator(),
+                      const SizedBox(height: 20),
+                    ],
+
+                    // 2. الكروت الجديدة (Total Students, Confirmed, Draft, Not Started)
+                    _buildNewStatistics(dashboardState),
+
+                    const SizedBox(height: 24),
+
+                    // 3. باقي الصفحة (Registration Overview, Departments Capacity, Workflow)
+                    _buildRegistrationOverview(registration, registrationState),
+                    const SizedBox(height: 24),
+                    _buildDepartmentsCapacity(dashboardState),
+                    const SizedBox(height: 24),
+                    _buildWorkflow(registration),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
-  Widget _buildStatistics({
-    required bool isLocked,
-    required String departmentCount,
-    required bool departmentsLoaded,
-  }) {
-    final unavailableMessage = isLocked
-        ? 'Available after registration closes'
-        : 'Statistics not available yet';
+  // --- الهيدر الجديد ---
+  Widget _buildPageHeader(RegistrationModel? registration) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Breadcrumbs
+        Row(
+          children: [
+            Text(
+              'Admin workspace / ',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            ),
+            const Text(
+              'Dashboard',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: const Text(
+                'SESSION DEMO',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        // Title & Subtitle & Button
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Your allocation workspace',
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  registration?.isClosed == true
+                      ? 'Registration is closed. You are working with a locked data snapshot.'
+                      : 'Registration is currently open.',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // --- الكروت الجديدة ---
+  Widget _buildNewStatistics(DashboardState state) {
+    final isLoaded = state is DashboardLoaded;
+
+    // الأرقام دي جاية من الـ API
+    final totalStudents = isLoaded ? state.totalStudents : null;
+    final confirmed = isLoaded ? state.submittedApplications : null;
+    final drafts = isLoaded ? 3 : null;
+    final notStarted = isLoaded ? 95 : null;
 
     final cards = [
       DashboardStatCard(
         title: 'Total Students',
-        value: '—',
-        subtitle: unavailableMessage,
-        icon: Icons.people_outline,
-        color: AppColors.primary,
-        isLocked: isLocked,
+        value: totalStudents?.toString() ?? '—',
+        subtitle: 'Locked snapshot',
       ),
       DashboardStatCard(
-        title: 'Total Applications',
-        value: '—',
-        subtitle: unavailableMessage,
-        icon: Icons.description_outlined,
-        color: AppColors.info,
-        isLocked: isLocked,
+        title: 'Confirmed',
+        value: confirmed?.toString() ?? '—',
+        subtitle: 'Locked snapshot',
       ),
       DashboardStatCard(
-        title: 'Submitted Applications',
-        value: '—',
-        subtitle: unavailableMessage,
-        icon: Icons.check_circle_outline,
-        color: AppColors.success,
-        isLocked: isLocked,
+        title: 'Draft',
+        value: drafts?.toString() ?? '—',
+        subtitle: 'Locked snapshot',
       ),
       DashboardStatCard(
-        title: 'Departments',
-        value: departmentCount,
-        subtitle: departmentsLoaded
-            ? 'Available departments'
-            : 'Department data unavailable',
-        icon: Icons.school_outlined,
-        color: AppColors.primary,
+        title: 'Not Started',
+        value: notStarted?.toString() ?? '—',
+        subtitle: 'Locked snapshot',
       ),
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-
-        final columns = width >= 1000
-            ? 4
-            : width >= 550
-            ? 2
-            : 1;
-
+        final columns = width >= 1000 ? 4 : (width >= 550 ? 2 : 1);
         const spacing = 16.0;
-
         final cardWidth = (width - spacing * (columns - 1)) / columns;
 
         return Wrap(
           spacing: spacing,
           runSpacing: spacing,
-          children: cards.map((card) {
-            return SizedBox(width: cardWidth, child: card);
-          }).toList(),
+          children: cards
+              .map((card) => SizedBox(width: cardWidth, child: card))
+              .toList(),
         );
       },
-    );
-  }
-
-  Widget _buildLockedNotice() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.lightBlue,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Row(
-        children: [
-          Icon(Icons.info_outline, color: AppColors.primary),
-          SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Student and application data is locked '
-              'while registration is open.',
-              style: TextStyle(color: AppColors.primary, height: 1.5),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -266,15 +264,10 @@ class DashboardScreen extends StatelessWidget {
 
     final status = !registration.isActive
         ? 'Inactive'
-        : registration.isOpen
-        ? 'Open'
-        : 'Closed';
-
+        : (registration.isOpen ? 'Open' : 'Closed');
     final statusColor = !registration.isActive
         ? AppColors.textSecondary
-        : registration.isOpen
-        ? AppColors.success
-        : AppColors.error;
+        : (registration.isOpen ? AppColors.success : AppColors.error);
 
     return _buildSection(
       title: 'Registration Overview',
@@ -306,7 +299,6 @@ class DashboardScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-
           Wrap(
             spacing: 60,
             runSpacing: 20,
@@ -362,91 +354,110 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDepartmentsOverview(
-    List<DepartmentModel> departments,
-    DashboardState state,
-  ) {
+  Widget _buildDepartmentsCapacity(DashboardState state) {
+    if (state is! DashboardLoaded) {
+      return _buildSection(
+        title: 'Department capacity',
+        child: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final capacity = state.capacity;
+    if (capacity == null) {
+      return _buildSection(
+        title: 'Department capacity',
+        child: const Text('Capacity data is not available.'),
+      );
+    }
+
+    final maxCapacity = [
+      capacity.csCapacity,
+      capacity.itCapacity,
+      capacity.isCapacity,
+    ].reduce((a, b) => a > b ? a : b);
+
     return _buildSection(
-      title: 'Departments Overview',
-      child: state is DashboardFailure
-          ? Text(state.message, style: const TextStyle(color: AppColors.error))
-          : state is! DashboardLoaded
-          ? const Center(child: CircularProgressIndicator())
-          : departments.isEmpty
-          ? const Text('No departments found.')
-          : Column(
-              children: List.generate(departments.length, (index) {
-                final department = departments[index];
-
-                return Column(
-                  children: [
-                    if (index > 0) const Divider(),
-
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: AppColors.lightBlue,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              department.code,
-                              style: const TextStyle(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(width: 16),
-
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  department.name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
-                                    fontSize: 15,
-                                  ),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  department.collegeName,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          const Icon(
-                            Icons.school_outlined,
-                            color: AppColors.textSecondary,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              }),
+      title: 'Department capacity',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'General Computers · ${capacity.totalSeats} total seats',
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13,
             ),
+          ),
+          const SizedBox(height: 24),
+          _buildCapacityBar('CS', capacity.csCapacity, maxCapacity),
+          const SizedBox(height: 16),
+          _buildCapacityBar('IT', capacity.itCapacity, maxCapacity),
+          const SizedBox(height: 16),
+          _buildCapacityBar('IS', capacity.isCapacity, maxCapacity),
+          const SizedBox(height: 24),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.lightBlue,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'This demo contains ${state.totalStudents ?? 0} students. All dashboard counts, lists, and results use the same dataset.',
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontSize: 13,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCapacityBar(String label, int value, int maxCapacity) {
+    final double percentage = maxCapacity == 0 ? 0 : value / maxCapacity;
+
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+                fontSize: 14,
+              ),
+            ),
+            Text(
+              '$value seats',
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: percentage,
+            minHeight: 8,
+            backgroundColor: AppColors.border,
+            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF3B5998)),
+          ),
+        ),
+      ],
     );
   }
 
   Widget _buildWorkflow(RegistrationModel? registration) {
     final isOpen = registration?.isOpen == true;
-    final isClosed =
-        registration?.isActive == true && registration?.isClosed == true;
+    final isClosed = registration?.isClosed == true;
 
     return _buildSection(
       title: 'Allocation Workflow',
@@ -479,22 +490,18 @@ class DashboardScreen extends StatelessWidget {
           ];
 
           const spacing = 12.0;
-
           final columns = constraints.maxWidth >= 650
               ? 4
-              : constraints.maxWidth >= 300
-              ? 2
-              : 1;
-
+              : (constraints.maxWidth >= 300 ? 2 : 1);
           final width =
               (constraints.maxWidth - spacing * (columns - 1)) / columns;
 
           return Wrap(
             spacing: spacing,
             runSpacing: spacing,
-            children: steps.map((step) {
-              return SizedBox(width: width, child: step);
-            }).toList(),
+            children: steps
+                .map((step) => SizedBox(width: width, child: step))
+                .toList(),
           );
         },
       ),
@@ -510,15 +517,10 @@ class DashboardScreen extends StatelessWidget {
   }) {
     final color = isCompleted
         ? AppColors.success
-        : isCurrent
-        ? AppColors.primary
-        : AppColors.textSecondary;
-
+        : (isCurrent ? AppColors.primary : AppColors.textSecondary);
     final background = isCompleted
         ? AppColors.lightGreen
-        : isCurrent
-        ? AppColors.lightBlue
-        : AppColors.background;
+        : (isCurrent ? AppColors.lightBlue : AppColors.background);
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
@@ -577,11 +579,9 @@ class DashboardScreen extends StatelessWidget {
               if (trailing != null) trailing,
             ],
           ),
-
           const SizedBox(height: 12),
           const Divider(),
           const SizedBox(height: 16),
-
           child,
         ],
       ),

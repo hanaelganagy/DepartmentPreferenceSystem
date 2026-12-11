@@ -145,9 +145,11 @@ class _AdminLayoutBodyState extends State<_AdminLayoutBody> {
       // Dashboard
       case 0:
         return BlocProvider<DashboardCubit>(
-          create: (context) =>
-              DashboardCubit(DashboardRepository(context.read<ApiService>()))
-                ..loadDashboard(),
+          create: (context) => DashboardCubit(
+            DashboardRepository(context.read<ApiService>()),
+            StudentsRepository(context.read<ApiService>()),
+            ApplicationRepository(context.read<ApiService>()),
+          ),
           child: const DashboardScreen(),
         );
 
