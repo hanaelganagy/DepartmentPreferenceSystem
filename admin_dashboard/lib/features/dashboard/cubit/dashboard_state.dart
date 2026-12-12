@@ -12,6 +12,8 @@ class DashboardLoaded extends DashboardState {
   final int? totalStudents;
   final int? totalApplications;
   final int? submittedApplications;
+  final int? drafts;
+  final int? notStarted;
   final DashboardCapacityModel? capacity;
   final bool departmentsUnavailable;
 
@@ -20,6 +22,8 @@ class DashboardLoaded extends DashboardState {
     required this.totalStudents,
     required this.totalApplications,
     required this.submittedApplications,
+    this.drafts,
+    this.notStarted,
     this.capacity,
     this.departmentsUnavailable = false,
   });
@@ -27,5 +31,6 @@ class DashboardLoaded extends DashboardState {
 
 class DashboardFailure extends DashboardState {
   final String message;
+
   DashboardFailure(this.message);
 }
