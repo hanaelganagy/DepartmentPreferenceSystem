@@ -1,4 +1,3 @@
-import 'package:admin_dashboard/features/registration/screens/registration_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -86,14 +85,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   registrationState is RegistrationLoading ||
                   registrationState is RegistrationActionLoading;
 
-              final isLoaded = dashboardState is DashboardLoaded;
-
               return SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 1. الهيدر (Breadcrumbs + Title + Manage Button)
+                    // 1. الهيدر (Breadcrumbs + Title) - تم شيل الزرار من هنا
                     _buildPageHeader(registration),
 
                     const SizedBox(height: 24),
@@ -102,12 +99,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       const SizedBox(height: 20),
                     ],
 
-                    // 2. الكروت الجديدة (Total Students, Confirmed, Draft, Not Started)
+                    // 2. الكروت
                     _buildNewStatistics(dashboardState),
 
                     const SizedBox(height: 24),
 
-                    // 3. باقي الصفحة (Registration Overview, Departments Capacity, Workflow)
+                    // 3. باقي الصفحة
                     _buildRegistrationOverview(registration, registrationState),
                     const SizedBox(height: 24),
                     _buildDepartmentsCapacity(dashboardState),
@@ -123,7 +120,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // --- الهيدر الجديد ---
+  // --- الهيدر (بدون زرار) ---
   Widget _buildPageHeader(RegistrationModel? registration) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,48 +159,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         const SizedBox(height: 16),
-        // Title & Subtitle & Button
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Your allocation workspace',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  registration?.isClosed == true
-                      ? 'Registration is closed. You are working with a locked data snapshot.'
-                      : 'Registration is currently open.',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 14,
-                  ),
-                ),
-              ],
-            ),
-          ],
+        // Title & Subtitle (مفيش زرار خلاص)
+        const Text(
+          'Your allocation workspace',
+          style: TextStyle(
+            fontSize: 26,
+            fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          registration?.isClosed == true
+              ? 'Registration is closed. You are working with a locked data snapshot.'
+              : 'Registration is currently open.',
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
         ),
       ],
     );
   }
 
-  // --- الكروت الجديدة ---
+  // --- الكروت ---
   Widget _buildNewStatistics(DashboardState state) {
     final isLoaded = state is DashboardLoaded;
 
-    // الأرقام دي جاية من الـ API
     final totalStudents = isLoaded ? state.totalStudents : null;
     final confirmed = isLoaded ? state.submittedApplications : null;
-    final drafts = isLoaded ? 3 : null;
-    final notStarted = isLoaded ? 95 : null;
+    final drafts = isLoaded ? state.drafts : null;
+    final notStarted = isLoaded ? state.notStarted : null;
 
     final cards = [
       DashboardStatCard(
@@ -245,6 +228,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       },
     );
   }
+
+  // --- باقي الدوال زي ما هي ---
 
   Widget _buildRegistrationOverview(
     RegistrationModel? registration,

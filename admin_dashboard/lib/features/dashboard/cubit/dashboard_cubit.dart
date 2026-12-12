@@ -87,6 +87,8 @@ class DashboardCubit extends Cubit<DashboardState> {
           totalStudents: stats.totalStudents,
           totalApplications: totalApplications,
           submittedApplications: submittedApplications,
+          drafts: stats.drafts,
+          notStarted: stats.notStarted,
           capacity: capacity,
         ),
       );
