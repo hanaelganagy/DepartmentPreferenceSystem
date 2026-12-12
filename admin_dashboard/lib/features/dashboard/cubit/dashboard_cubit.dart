@@ -68,7 +68,9 @@ class DashboardCubit extends Cubit<DashboardState> {
 
       // 4) Applications
       int? totalApplications;
-      int? submittedApplications;
+
+      // الـ Confirmed بيظهر دايماً لأنه جاي من الـ Dashboard API
+      final submittedApplications = stats.confirmed;
 
       if (isBatchClosed) {
         debugPrint('[Dashboard] Batch is CLOSED → loading applications...');
@@ -77,7 +79,6 @@ class DashboardCubit extends Cubit<DashboardState> {
           label: 'Applications',
         );
         totalApplications = applications?.length;
-        submittedApplications = stats.confirmed;
       }
 
       emit(
