@@ -100,7 +100,6 @@ class ApplicationsFilterBar extends StatelessWidget {
                         'All statuses',
                         'Confirmed',
                         'Draft',
-                        'Not Started',
                       ])
                         MenuItemButton(
                           onPressed: () => onStatusChanged(status),
