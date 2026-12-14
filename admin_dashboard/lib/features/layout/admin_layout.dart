@@ -1,4 +1,7 @@
 import 'package:admin_dashboard/features/allocation/presentation/screens/allocation_screen.dart';
+import 'package:admin_dashboard/features/results/data/repository/results_repository.dart';
+import 'package:admin_dashboard/features/results/presentation/cubit/results_cubit.dart';
+import 'package:admin_dashboard/features/results/presentation/screens/results_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -188,6 +191,14 @@ class _AdminLayoutBodyState extends State<_AdminLayoutBody> {
           create: (context) =>
               AllocationCubit(AllocationRepository(context.read<ApiService>())),
           child: const AllocationScreen(),
+        );
+
+      // Results
+      case 5:
+        return BlocProvider<ResultsCubit>(
+          create: (context) =>
+              ResultsCubit(ResultsRepository(context.read<ApiService>())),
+          child: const ResultsScreen(),
         );
 
       // Other Pages

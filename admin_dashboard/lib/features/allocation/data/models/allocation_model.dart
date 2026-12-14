@@ -1,16 +1,10 @@
 class AllocationActionResponse {
   final String message;
 
-  const AllocationActionResponse({
-    required this.message,
-  });
+  const AllocationActionResponse({required this.message});
 
-  factory AllocationActionResponse.fromJson(
-    Map<String, dynamic> json,
-  ) {
-    return AllocationActionResponse(
-      message: json['message'] as String,
-    );
+  factory AllocationActionResponse.fromJson(Map<String, dynamic> json) {
+    return AllocationActionResponse(message: json['message'] as String);
   }
 }
 
@@ -29,9 +23,7 @@ class AllocationResultsResponse {
     required this.results,
   });
 
-  factory AllocationResultsResponse.fromJson(
-    Map<String, dynamic> json,
-  ) {
+  factory AllocationResultsResponse.fromJson(Map<String, dynamic> json) {
     return AllocationResultsResponse(
       roundNumber: (json['roundNumber'] as num).toInt(),
       totalStudents: (json['totalStudents'] as num).toInt(),
@@ -39,9 +31,8 @@ class AllocationResultsResponse {
       totalUnallocated: (json['totalUnallocated'] as num).toInt(),
       results: (json['results'] as List)
           .map(
-            (item) => AllocationResultModel.fromJson(
-              item as Map<String, dynamic>,
-            ),
+            (item) =>
+                AllocationResultModel.fromJson(item as Map<String, dynamic>),
           )
           .toList(),
     );
@@ -65,9 +56,7 @@ class AllocationResultModel {
     required this.preferenceRank,
   });
 
-  factory AllocationResultModel.fromJson(
-    Map<String, dynamic> json,
-  ) {
+  factory AllocationResultModel.fromJson(Map<String, dynamic> json) {
     return AllocationResultModel(
       studentName: json['studentName'] as String,
       universityId: json['universityId'].toString(),
@@ -82,19 +71,20 @@ class AllocationResultModel {
 class AllocationPreviewResponse {
   final AllocationSummaryModel summary;
   final List<AllocationDepartmentModel> departments;
+  final int status;
 
   const AllocationPreviewResponse({
     required this.summary,
     required this.departments,
+    required this.status,
   });
 
-  factory AllocationPreviewResponse.fromJson(
-    Map<String, dynamic> json,
-  ) {
+  factory AllocationPreviewResponse.fromJson(Map<String, dynamic> json) {
+    final summaryJson = json['summary'] as Map<String, dynamic>;
+
     return AllocationPreviewResponse(
-      summary: AllocationSummaryModel.fromJson(
-        json['summary'] as Map<String, dynamic>,
-      ),
+      summary: AllocationSummaryModel.fromJson(summaryJson),
+      status: (json['status'] as num?)?.toInt() ?? 0,
       departments: (json['departments'] as List)
           .map(
             (item) => AllocationDepartmentModel.fromJson(
@@ -125,9 +115,7 @@ class AllocationSummaryModel {
     required this.isSeatsFilled,
   });
 
-  factory AllocationSummaryModel.fromJson(
-    Map<String, dynamic> json,
-  ) {
+  factory AllocationSummaryModel.fromJson(Map<String, dynamic> json) {
     return AllocationSummaryModel(
       roundId: (json['roundId'] as num).toInt(),
       totalStudents: (json['totalStudents'] as num).toInt(),
@@ -155,9 +143,7 @@ class AllocationDepartmentModel {
     required this.students,
   });
 
-  factory AllocationDepartmentModel.fromJson(
-    Map<String, dynamic> json,
-  ) {
+  factory AllocationDepartmentModel.fromJson(Map<String, dynamic> json) {
     return AllocationDepartmentModel(
       departmentId: (json['departmentId'] as num).toInt(),
       departmentName: json['departmentName'] as String,
@@ -193,9 +179,7 @@ class AllocationPreviewStudentModel {
     required this.isUnallocated,
   });
 
-  factory AllocationPreviewStudentModel.fromJson(
-    Map<String, dynamic> json,
-  ) {
+  factory AllocationPreviewStudentModel.fromJson(Map<String, dynamic> json) {
     return AllocationPreviewStudentModel(
       studentName: json['studentName'] as String,
       universityId: json['universityId'].toString(),

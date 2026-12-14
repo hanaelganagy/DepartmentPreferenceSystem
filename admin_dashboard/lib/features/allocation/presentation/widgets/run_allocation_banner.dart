@@ -1,4 +1,3 @@
-import 'package:admin_dashboard/features/allocation/presentation/widgets/allocation_dialogs.dart';
 import 'package:flutter/material.dart';
 import 'package:admin_dashboard/core/theme/app_colors.dart';
 
@@ -10,26 +9,9 @@ class AllocationRunBanner extends StatelessWidget {
   const AllocationRunBanner({
     super.key,
     required this.onRun,
-    this.isLoading = false,
-    this.hasRun = false,
+    required this.isLoading,
+    required this.hasRun,
   });
-
-  Future<void> _handleRun(BuildContext context) async {
-    final confirmed = await AppConfirmDialog.show(
-      context: context,
-      title: 'Run Allocation?',
-      message:
-          'This will process all eligible applicants and assign departments '
-          'based on their submitted preferences and GPA.\n\n'
-          'Please make sure registration is closed before proceeding.',
-      confirmLabel: 'Run Now',
-      icon: Icons.play_circle_outline,
-    );
-
-    if (confirmed == true) {
-      await onRun();
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,10 +40,8 @@ class AllocationRunBanner extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   hasRun
-                      ? 'The allocation round has been created successfully. '
-                            'Review the preview and publish the results when ready.'
-                      : 'Process eligible applicants and assign departments '
-                            'based on their preferences and GPA.',
+                      ? 'The allocation round has been created successfully.'
+                      : 'Process eligible applicants and allocate students to departments.',
                   style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,
@@ -72,7 +52,11 @@ class AllocationRunBanner extends StatelessWidget {
           ),
           const SizedBox(width: 24),
           ElevatedButton.icon(
-            onPressed: isLoading || hasRun ? null : () => _handleRun(context),
+            onPressed: isLoading || hasRun
+                ? null
+                : () async {
+                    await onRun();
+                  },
             icon: isLoading
                 ? const SizedBox(
                     width: 16,

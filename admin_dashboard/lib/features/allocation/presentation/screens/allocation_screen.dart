@@ -46,6 +46,8 @@ class _AllocationScreenState extends State<AllocationScreen> {
     super.dispose();
   }
 
+ 
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<AllocationCubit, AllocationState>(
@@ -97,10 +99,6 @@ class _AllocationScreenState extends State<AllocationScreen> {
     final isRunning =
         state is AllocationLoading &&
         state.operation == AllocationOperation.run;
-
-    final isPublishing =
-        state is AllocationLoading &&
-        state.operation == AllocationOperation.publish;
 
     if (isLoadingPreview) {
       return const Center(
@@ -175,8 +173,11 @@ class _AllocationScreenState extends State<AllocationScreen> {
     final query = _searchController.text.trim().toLowerCase();
 
     final filteredStudents = selectedDepartment.students.where((student) {
-      return student.studentName.toLowerCase().contains(query) ||
+      final matchesSearch =
+          student.studentName.toLowerCase().contains(query) ||
           student.universityId.toLowerCase().contains(query);
+
+      return matchesSearch;
     }).toList();
 
     final totalPages = (filteredStudents.length / _rowsPerPage).ceil();
@@ -270,7 +271,9 @@ class _AllocationScreenState extends State<AllocationScreen> {
         const SizedBox(height: 16),
 
         PublishResultsBar(
-          isPublishing: isPublishing,
+          isPublishing:
+              state is AllocationLoading &&
+              state.operation == AllocationOperation.publish,
           isPublished: cubit.isPublished,
           canPublish: cubit.hasSuccessfulAllocation,
           onPublish: () async {

@@ -46,23 +46,28 @@ class PublishResultsBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Keep results private until you approve',
-                  style: TextStyle(
+                  isPublished
+                      ? 'Results Published Successfully'
+                      : 'Ready to Publish Results',
+                  style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontWeight: FontWeight.bold,
                     fontSize: 15,
                   ),
                 ),
-                SizedBox(height: 6),
+                const SizedBox(height: 6),
                 Text(
-                  'Review the allocation preview before publishing. '
-                  'Publishing updates student records and sends notifications.',
-                  style: TextStyle(
+                  isPublished
+                      ? 'Results are now visible to students. '
+                            'Student records have been updated and notifications sent.'
+                      : 'Review the allocation preview before publishing. '
+                            'Publishing updates student records and sends notifications.',
+                  style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,
                   ),
@@ -71,12 +76,11 @@ class PublishResultsBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 24),
-          ElevatedButton(
-            onPressed: !canPublish || isPublished || isPublishing
+          ElevatedButton.icon(
+            onPressed: isPublishing || isPublished || !canPublish
                 ? null
                 : () => _handlePublish(context),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            child: isPublishing
+            icon: isPublishing
                 ? const SizedBox(
                     width: 16,
                     height: 16,
@@ -85,7 +89,17 @@ class PublishResultsBar extends StatelessWidget {
                       strokeWidth: 2,
                     ),
                   )
-                : Text(isPublished ? 'Published' : 'Approve & Publish Results'),
+                : Icon(
+                    isPublished ? Icons.check_circle_outline : Icons.publish,
+                  ),
+            label: Text(
+              isPublishing
+                  ? 'Publishing...'
+                  : isPublished
+                  ? 'Published'
+                  : 'Approve & Publish Results',
+            ),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
           ),
         ],
       ),

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:admin_dashboard/features/allocation/data/repository/allocation_repository.dart';
@@ -16,7 +17,8 @@ class AllocationCubit extends Cubit<AllocationState> {
   String? actionMessage;
 
   bool hasSuccessfulAllocation = false;
-  bool isPublished = false;
+
+  bool get isPublished => preview?.status == 2;
 
   Future<void> getPreview() async {
     if (state is AllocationLoading) return;
@@ -25,13 +27,12 @@ class AllocationCubit extends Cubit<AllocationState> {
 
     try {
       preview = await _repository.getPreview();
-
-      // وجود Preview يعني أن هناك Round موجودة بالفعل.
       hasSuccessfulAllocation = true;
 
       emit(AllocationLoaded(operation: AllocationOperation.preview));
     } catch (e) {
       preview = null;
+      hasSuccessfulAllocation = false;
 
       emit(
         AllocationFailure(e.toString(), operation: AllocationOperation.preview),
@@ -66,7 +67,6 @@ class AllocationCubit extends Cubit<AllocationState> {
       final response = await _repository.runAllocation();
 
       hasSuccessfulAllocation = true;
-      isPublished = false;
       actionMessage = response.message;
 
       preview = null;
@@ -117,13 +117,49 @@ class AllocationCubit extends Cubit<AllocationState> {
     try {
       final response = await _repository.publishResults();
 
-      isPublished = true;
       actionMessage = response.message;
+
+      // Read the updated publication status from Backend.
+      preview = await _repository.getPreview();
 
       emit(
         AllocationLoaded(
           operation: AllocationOperation.publish,
           message: response.message,
+        ),
+      );
+    } on DioException catch (e) {
+      final responseData = e.response?.data;
+
+      final message = responseData is Map
+          ? responseData['message']?.toString()
+          : null;
+
+      if (message?.toLowerCase().contains('already published') == true) {
+        try {
+          preview = await _repository.getPreview();
+
+          emit(
+            AllocationLoaded(
+              operation: AllocationOperation.publish,
+              message: 'Results are already published.',
+            ),
+          );
+        } catch (refreshError) {
+          emit(
+            AllocationFailure(
+              'Results are already published, but could not refresh their status: $refreshError',
+              operation: AllocationOperation.publish,
+            ),
+          );
+        }
+        return;
+      }
+
+      emit(
+        AllocationFailure(
+          message ?? e.message ?? 'Failed to publish results.',
+          operation: AllocationOperation.publish,
         ),
       );
     } catch (e) {
