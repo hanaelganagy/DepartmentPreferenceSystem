@@ -14,72 +14,79 @@ class ApiService {
     ),
   );
 
-  ApiService() {
-    dio.interceptors.add(
-      InterceptorsWrapper(
-        onRequest: (options, handler) async {
-          try {
-            final requiresAuth = options.extra['requiresAuth'] == true;
-
-            if (requiresAuth) {
-              final token = await TokenStorage.getToken();
-
-              if (token != null && token.isNotEmpty) {
-                options.headers['Authorization'] = 'Bearer $token';
-              }
-            }
-
-            handler.next(options);
-          } catch (e) {
-            handler.reject(
-              DioException(
-                requestOptions: options,
-                error: e,
-                message: 'Unable to access authentication token.',
-              ),
-            );
-          }
-        },
-      ),
-    );
-  }
-
-  // GET Request
-  Future<dynamic> get(String endpoint, {bool requiresAuth = false}) async {
-    final response = await dio.get(
-      endpoint,
-      options: Options(extra: {'requiresAuth': requiresAuth}),
-    );
-
+  Future<dynamic> get(
+    String endpoint, {
+    Map<String, dynamic>? queryParameters,
+    bool requiresAuth = false,
+  }) async {
+    if (requiresAuth) {
+      await _addToken();
+    }
+    final response = await dio.get(endpoint, queryParameters: queryParameters);
     return response.data;
   }
 
-  // POST Request
   Future<dynamic> post(
     String endpoint, {
-    required Map<String, dynamic> data,
+    Map<String, dynamic>? data,
+    Map<String, dynamic>? queryParameters,
     bool requiresAuth = false,
   }) async {
+    if (requiresAuth) {
+      await _addToken();
+    }
     final response = await dio.post(
       endpoint,
       data: data,
-      options: Options(extra: {'requiresAuth': requiresAuth}),
+      queryParameters: queryParameters,
     );
-
     return response.data;
   }
 
   Future<dynamic> put(
     String endpoint, {
     Map<String, dynamic>? data,
+    Map<String, dynamic>? queryParameters,
     bool requiresAuth = false,
   }) async {
+    if (requiresAuth) {
+      await _addToken();
+    }
     final response = await dio.put(
       endpoint,
       data: data,
-      options: Options(extra: {'requiresAuth': requiresAuth}),
+      queryParameters: queryParameters,
     );
-
     return response.data;
+  }
+
+  Future<dynamic> delete(
+    String endpoint, {
+    Map<String, dynamic>? queryParameters,
+    bool requiresAuth = false,
+  }) async {
+    if (requiresAuth) {
+      await _addToken();
+    }
+    final response = await dio.delete(
+      endpoint,
+      queryParameters: queryParameters,
+    );
+    return response.data;
+  }
+
+  Future<void> _addToken() async {
+    final token = await TokenStorage.getToken();
+    if (token != null && token.isNotEmpty) {
+      dio.options.headers['Authorization'] = 'Bearer $token';
+    }
+  }
+
+  void setToken(String token) {
+    dio.options.headers['Authorization'] = 'Bearer $token';
+  }
+
+  void clearToken() {
+    dio.options.headers.remove('Authorization');
   }
 }
