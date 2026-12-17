@@ -21,8 +21,8 @@ class SplashScreen extends StatelessWidget {
                   width: 300,
                   height: 300,
                 ),
-                SizedBox(height: 20),
-                Center(
+                const SizedBox(height: 20),
+                const Center(
                   child: Text(
                     textAlign: TextAlign.center,
                     'Department Registeration & Allocation',
@@ -33,19 +33,19 @@ class SplashScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                SizedBox(height: 15),
-                Text(
+                const SizedBox(height: 15),
+                const Text(
                   'Your academic preferences. made simple',
                   style: TextStyle(color: Colors.grey),
                 ),
-                SizedBox(height: 30),
+                const SizedBox(height: 30),
                 GestureDetector(
                   onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) {
-                          return WelcomeScreen();
+                          return const WelcomeScreen();
                         },
                       ),
                     );
@@ -59,33 +59,9 @@ class SplashScreen extends StatelessWidget {
                         color: AppColors.primary,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Center(
+                      child: const Center(
                         child: Text(
                           'Continue',
-                          style: TextStyle(
-                            color: AppColors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () {},
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Container(
-                      height: 50,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Center(
-                        child: Text(
-                          'Skip',
                           style: TextStyle(
                             color: AppColors.white,
                             fontWeight: FontWeight.bold,
