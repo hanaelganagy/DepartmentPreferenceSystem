@@ -372,9 +372,11 @@ class _ReviewApplicationScreenState extends State<ReviewApplicationScreen> {
                   child: ElevatedButton(
                     onPressed: _isConfirmed
                         ? () {
-                            context
-                                .read<PreferencesCubit>()
-                                .confirmPreferences();
+                            context.read<PreferencesCubit>().confirmPreferences(
+                              widget.departments
+                                  .map((department) => department.id)
+                                  .toList(),
+                            );
                           }
                         : null,
                     style: ElevatedButton.styleFrom(
@@ -466,7 +468,10 @@ class _ReviewApplicationScreenState extends State<ReviewApplicationScreen> {
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: widget.notificationCubit,
-          child: const NotificationsScreen(),
+          child: NotificationsScreen(
+            student: widget.student,
+            homeCubit: widget.homeCubit,
+          ),
         ),
       ),
     );

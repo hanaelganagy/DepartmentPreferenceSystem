@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:student_app/core/storage/session_service.dart';
 
 import 'package:student_app/core/theme/app_colors.dart';
 import 'package:student_app/core/widgets/deptpick_app_bar.dart';
@@ -10,8 +11,11 @@ import 'package:student_app/features/auth/models/student_model.dart';
 import 'package:student_app/features/edit_preferences/presentation/screens/edit_preferences_screen.dart';
 import 'package:student_app/features/home/cubit/home_cubit.dart';
 import 'package:student_app/features/notifications/cubit/notification_cubit.dart';
+import 'package:student_app/features/notifications/cubit/notification_state.dart';
+import 'package:student_app/features/notifications/notifications_screen.dart';
+import 'package:student_app/features/profile/pages/profile_screen.dart';
+import 'package:student_app/features/splash/splash_screen.dart';
 
-import '../../data/services/application_service.dart';
 import '../cubit/application_cubit.dart';
 import '../cubit/application_state.dart';
 import '../widgets/application_status_card.dart';
@@ -25,6 +29,7 @@ class SubmittedApplicationScreen extends StatelessWidget {
   final StudentModel student;
   final HomeCubit homeCubit;
   final NotificationCubit notificationCubit;
+  final ApplicationCubit applicationCubit;
 
   const SubmittedApplicationScreen({
     super.key,
@@ -34,14 +39,13 @@ class SubmittedApplicationScreen extends StatelessWidget {
     required this.student,
     required this.homeCubit,
     required this.notificationCubit,
+    required this.applicationCubit,
   });
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) =>
-          ApplicationCubit(applicationService: ApplicationService())
-            ..loadApplication(),
+    return BlocProvider.value(
+      value: applicationCubit,
       child: _SubmittedApplicationView(
         onNotificationTap: onNotificationTap,
         onBottomNavTap: onBottomNavTap,
@@ -49,6 +53,7 @@ class SubmittedApplicationScreen extends StatelessWidget {
         student: student,
         homeCubit: homeCubit,
         notificationCubit: notificationCubit,
+        applicationCubit: applicationCubit,
       ),
     );
   }
@@ -61,6 +66,7 @@ class _SubmittedApplicationView extends StatefulWidget {
   final StudentModel student;
   final HomeCubit homeCubit;
   final NotificationCubit notificationCubit;
+  final ApplicationCubit applicationCubit;
 
   const _SubmittedApplicationView({
     this.onNotificationTap,
@@ -69,6 +75,7 @@ class _SubmittedApplicationView extends StatefulWidget {
     required this.student,
     required this.homeCubit,
     required this.notificationCubit,
+    required this.applicationCubit,
   });
 
   @override
@@ -95,32 +102,45 @@ class _SubmittedApplicationViewState extends State<_SubmittedApplicationView> {
   }
 
   Future<void> _openEditPreferences() async {
-    final result = await Navigator.push<bool>(
+    final applicationCubit = widget.applicationCubit;
+
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
-          value: widget.notificationCubit,
+          value: applicationCubit,
           child: EditPreferencesScreen(
             student: widget.student,
             homeCubit: widget.homeCubit,
             notificationCubit: widget.notificationCubit,
+            applicationCubit: applicationCubit,
           ),
         ),
       ),
     );
-
-    if (!mounted) return;
-
-    if (result == true) {
-      context.read<ApplicationCubit>().loadApplication();
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: DeptPickAppBar(onNotificationTap: widget.onNotificationTap),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(80),
+        child: BlocBuilder<NotificationCubit, NotificationState>(
+          bloc: widget.notificationCubit,
+          builder: (context, state) {
+            final hasUnread =
+                state is NotificationSuccess && state.hasUnreadNotifications;
+
+            return DeptPickAppBar(
+              hasUnreadNotifications: hasUnread,
+              onNotificationTap: () {
+                _openNotifications(context);
+              },
+            );
+          },
+        ),
+      ),
       body: BlocBuilder<ApplicationCubit, ApplicationState>(
         builder: (context, state) {
           if (state.status == ApplicationStatus.loading ||
@@ -323,9 +343,64 @@ class _SubmittedApplicationViewState extends State<_SubmittedApplicationView> {
       bottomNavigationBar: DeptPickBottomNavBar(
         currentIndex: 1,
         onTap: (index) {
-          widget.onBottomNavTap?.call(index);
+          if (index == 0) {
+            Navigator.popUntil(context, (route) => route.isFirst);
+          } else if (index == 2) {
+            _openNotifications(context);
+          } else if (index == 3) {
+            _openProfile();
+          }
         },
       ),
+    );
+  }
+
+  Future<void> _openNotifications(BuildContext context) async {
+    widget.notificationCubit.getNotifications();
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: widget.notificationCubit,
+          child: NotificationsScreen(
+            student: widget.student,
+            homeCubit: widget.homeCubit,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openProfile() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (profileContext) => MultiBlocProvider(
+          providers: [
+            BlocProvider<HomeCubit>.value(value: widget.homeCubit),
+            BlocProvider<NotificationCubit>.value(
+              value: widget.notificationCubit,
+            ),
+          ],
+          child: ProfileScreen(
+            student: widget.student,
+            onSignOut: () async => _signOut(profileContext),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _signOut(BuildContext context) async {
+    await SessionService.logout();
+
+    if (!context.mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => SplashScreen()),
+      (route) => false,
     );
   }
 }

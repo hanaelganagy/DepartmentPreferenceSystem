@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:student_app/core/theme/app_colors.dart';
 import 'package:student_app/core/widgets/deptpick_app_bar.dart';
 import 'package:student_app/core/widgets/deptpick_bottom_nav_bar.dart';
+import 'package:student_app/features/application/presentation/cubit/application_cubit.dart';
+import 'package:student_app/features/application/presentation/screens/submitted_application_screen.dart';
 
 import 'package:student_app/features/auth/models/student_model.dart';
 
@@ -197,10 +199,11 @@ class ProfileScreen extends StatelessWidget {
       // Shared Bottom Navigation Bar
       bottomNavigationBar: DeptPickBottomNavBar(
         currentIndex: 3,
-
         onTap: (index) {
           if (index == 0) {
-            Navigator.maybePop(context);
+            Navigator.popUntil(context, (route) => route.isFirst);
+          } else if (index == 1) {
+            _openApplication(context);
           } else if (index == 2) {
             _openNotifications(context);
           }
@@ -319,17 +322,16 @@ class ProfileScreen extends StatelessWidget {
   // Open Notifications
   Future<void> _openNotifications(BuildContext context) async {
     final notificationCubit = context.read<NotificationCubit>();
+    final homeCubit = context.read<HomeCubit>();
 
     notificationCubit.getNotifications();
 
     await Navigator.push(
       context,
-
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: notificationCubit,
-
-          child: const NotificationsScreen(),
+          child: NotificationsScreen(student: student, homeCubit: homeCubit),
         ),
       ),
     );
@@ -403,6 +405,43 @@ class ProfileScreen extends StatelessWidget {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Unable to sign out. Please try again.')),
+      );
+    }
+  }
+
+  Future<void> _openApplication(BuildContext context) async {
+    final applicationCubit = context.read<ApplicationCubit>();
+
+    try {
+      await applicationCubit.loadApplication();
+
+      if (!context.mounted) return;
+
+      if (applicationCubit.state.application == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No submitted application found.')),
+        );
+        return;
+      }
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SubmittedApplicationScreen(
+            student: student,
+            homeCubit: context.read<HomeCubit>(),
+            notificationCubit: context.read<NotificationCubit>(),
+            applicationCubit: applicationCubit,
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not load your application. Please try again.'),
+        ),
       );
     }
   }

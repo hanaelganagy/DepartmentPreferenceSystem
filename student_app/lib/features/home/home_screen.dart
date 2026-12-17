@@ -126,13 +126,20 @@ class HomeScreen extends StatelessWidget {
                                       state.registrationStatus!;
 
                                   try {
-                                    final application = await context
-                                        .read<ApplicationCubit>()
+                                    final applicationCubit = context
+                                        .read<ApplicationCubit>();
+
+                                    final application = await applicationCubit
                                         .checkConfirmedApplication();
 
                                     if (!context.mounted) return;
 
                                     if (application != null) {
+                                      // Load application data into the Cubit before opening the screen.
+                                      await applicationCubit.loadApplication();
+
+                                      if (!context.mounted) return;
+
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
@@ -143,12 +150,13 @@ class HomeScreen extends StatelessWidget {
                                                     .read<HomeCubit>(),
                                                 notificationCubit: context
                                                     .read<NotificationCubit>(),
+                                                applicationCubit:
+                                                    applicationCubit,
                                               ),
                                         ),
                                       );
                                       return;
                                     }
-
                                     if (!registrationStatus.isOpen) {
                                       Navigator.push(
                                         context,
@@ -157,6 +165,9 @@ class HomeScreen extends StatelessWidget {
                                               RegistrationClosedScreen(
                                                 notificationCubit: context
                                                     .read<NotificationCubit>(),
+                                                student: student,
+                                                homeCubit: context
+                                                    .read<HomeCubit>(),
                                                 closesAt: registrationStatus
                                                     .closesAt
                                                     ?.toIso8601String(),
@@ -227,7 +238,9 @@ class HomeScreen extends StatelessWidget {
             bottomNavigationBar: DeptPickBottomNavBar(
               currentIndex: 0,
               onTap: (index) {
-                if (index == 2) {
+                if (index == 1) {
+                  _openApplication(context);
+                } else if (index == 2) {
                   _openNotifications(context);
                 } else if (index == 3) {
                   _openProfile(context);
@@ -318,7 +331,10 @@ class HomeScreen extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: notificationCubit,
-          child: const NotificationsScreen(),
+          child: NotificationsScreen(
+            student: student,
+            homeCubit: context.read<HomeCubit>(),
+          ),
         ),
       ),
     );
@@ -396,5 +412,42 @@ class HomeScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _openApplication(BuildContext context) async {
+    final applicationCubit = context.read<ApplicationCubit>();
+
+    try {
+      await applicationCubit.loadApplication();
+
+      if (!context.mounted) return;
+
+      if (applicationCubit.state.application == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No submitted application found.')),
+        );
+        return;
+      }
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SubmittedApplicationScreen(
+            student: student,
+            homeCubit: context.read<HomeCubit>(),
+            notificationCubit: context.read<NotificationCubit>(),
+            applicationCubit: applicationCubit,
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not load your application. Please try again.'),
+        ),
+      );
+    }
   }
 }

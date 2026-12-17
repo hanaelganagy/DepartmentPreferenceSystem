@@ -5,6 +5,8 @@ import 'package:student_app/core/theme/app_text_styles.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:student_app/core/widgets/deptpick_app_bar.dart';
 import 'package:student_app/core/widgets/deptpick_bottom_nav_bar.dart';
+import 'package:student_app/features/application/presentation/cubit/application_cubit.dart';
+import 'package:student_app/features/application/presentation/screens/submitted_application_screen.dart';
 import 'package:student_app/features/auth/models/student_model.dart';
 import 'package:student_app/features/departments/presentation/cubit/department_cubit.dart';
 import 'package:student_app/features/departments/presentation/cubit/department_state.dart';
@@ -491,7 +493,7 @@ class RankDepartmentsScreen extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: notificationCubit,
-          child: const NotificationsScreen(),
+          child: NotificationsScreen(student: student, homeCubit: homeCubit),
         ),
       ),
     );

@@ -18,6 +18,7 @@ class SubmissionSuccessScreen extends StatefulWidget {
   final NotificationCubit notificationCubit;
   final StudentModel student;
   final ApplicationModel applicationData;
+  final bool wasUpdated;
 
   const SubmissionSuccessScreen({
     super.key,
@@ -25,6 +26,7 @@ class SubmissionSuccessScreen extends StatefulWidget {
     required this.notificationCubit,
     required this.student,
     required this.applicationData,
+    this.wasUpdated = false,
   });
 
   @override
@@ -33,6 +35,9 @@ class SubmissionSuccessScreen extends StatefulWidget {
 }
 
 class _SubmissionSuccessScreenState extends State<SubmissionSuccessScreen> {
+  late ApplicationModel _applicationData;
+  late bool _wasUpdated;
+
   String _formatSubmittedDate(DateTime date) {
     const months = [
       'January',
@@ -58,10 +63,17 @@ class _SubmissionSuccessScreenState extends State<SubmissionSuccessScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _applicationData = widget.applicationData;
+    _wasUpdated = widget.wasUpdated;
+  }
+
+  @override
   Widget build(BuildContext context) {
     return BlocBuilder<ApplicationCubit, ApplicationState>(
       builder: (context, state) {
-        final application = widget.applicationData;
+        final application = _applicationData;
         final hasEditDeadline = state.hasEditDeadline;
         final canEdit = hasEditDeadline && !state.editPeriodEnded;
 
@@ -126,9 +138,9 @@ class _SubmissionSuccessScreenState extends State<SubmissionSuccessScreen> {
                       color: const Color(0xFFE8F7F0),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Text(
-                      'SUBMITTED',
-                      style: TextStyle(
+                    child: Text(
+                      _wasUpdated ? 'UPDATED' : 'SUBMITTED',
+                      style: const TextStyle(
                         color: AppColors.green,
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
@@ -139,10 +151,12 @@ class _SubmissionSuccessScreenState extends State<SubmissionSuccessScreen> {
                   const SizedBox(height: 18),
 
                   // Title
-                  const Text(
-                    'Preferences submitted \nsuccessfully',
+                  Text(
+                    _wasUpdated
+                        ? 'Preferences updated \nsuccessfully'
+                        : 'Preferences submitted \nsuccessfully',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: Color(0xFF20365D),
                       fontSize: 23,
                       fontWeight: FontWeight.w500,
@@ -152,11 +166,12 @@ class _SubmissionSuccessScreenState extends State<SubmissionSuccessScreen> {
                   const SizedBox(height: 8),
 
                   // Description
-                  const Text(
-                    'Your application has been received and will be '
-                    'considered after registration closes.',
+                  Text(
+                    _wasUpdated
+                        ? 'Your updated preferences have been saved and are now active.'
+                        : 'Your application has been received and will be considered after registration closes.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: Color(0xFF778398),
                       fontSize: 13,
                       height: 1.5,
@@ -258,14 +273,18 @@ class _SubmissionSuccessScreenState extends State<SubmissionSuccessScreen> {
                     width: double.infinity,
                     height: 40,
                     child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.push(
+                      onPressed: () async {
+                        final applicationCubit = context
+                            .read<ApplicationCubit>();
+
+                        await Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (_) => SubmittedApplicationScreen(
                               student: widget.student,
                               homeCubit: widget.homeCubit,
                               notificationCubit: widget.notificationCubit,
+                              applicationCubit: applicationCubit,
                               onNotificationTap: () {
                                 _openNotifications(context);
                               },
@@ -353,16 +372,19 @@ class _SubmissionSuccessScreenState extends State<SubmissionSuccessScreen> {
   }
 
   Future<void> _openNotifications(BuildContext context) async {
-    widget.notificationCubit.getNotifications();
+  widget.notificationCubit.getNotifications();
 
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => BlocProvider.value(
-          value: widget.notificationCubit,
-          child: const NotificationsScreen(),
+  await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => BlocProvider.value(
+        value: widget.notificationCubit,
+        child: NotificationsScreen(
+          student: widget.student,
+          homeCubit: widget.homeCubit,
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

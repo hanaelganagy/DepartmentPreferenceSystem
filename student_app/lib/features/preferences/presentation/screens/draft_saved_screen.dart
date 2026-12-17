@@ -314,7 +314,7 @@ class DraftSavedScreen extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: notificationCubit,
-          child: const NotificationsScreen(),
+          child: NotificationsScreen(student: student, homeCubit: homeCubit),
         ),
       ),
     );

@@ -157,10 +157,9 @@ class AvailableDepartmentsScreen extends StatelessWidget {
         ),
         bottomNavigationBar: DeptPickBottomNavBar(
           currentIndex: 1,
-
           onTap: (index) {
             if (index == 0) {
-              Navigator.pop(context);
+              Navigator.popUntil(context, (route) => route.isFirst);
             } else if (index == 2) {
               _openNotifications(context);
             } else if (index == 3) {
@@ -235,8 +234,9 @@ class AvailableDepartmentsScreen extends StatelessWidget {
                 state.departments.isNotEmpty
             ? () async {
                 try {
-                  final application = await context
-                      .read<ApplicationCubit>()
+                  final applicationCubit = context.read<ApplicationCubit>();
+
+                  final application = await applicationCubit
                       .checkConfirmedApplication();
 
                   if (!context.mounted) return;
@@ -249,6 +249,7 @@ class AvailableDepartmentsScreen extends StatelessWidget {
                           student: student,
                           homeCubit: homeCubit,
                           notificationCubit: notificationCubit,
+                          applicationCubit: applicationCubit,
                         ),
                       ),
                     );
@@ -326,7 +327,7 @@ class AvailableDepartmentsScreen extends StatelessWidget {
         builder: (_) => BlocProvider.value(
           value: notificationCubit,
 
-          child: const NotificationsScreen(),
+          child: NotificationsScreen(student: student, homeCubit: homeCubit),
         ),
       ),
     );
