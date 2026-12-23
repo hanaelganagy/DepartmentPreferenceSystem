@@ -6,6 +6,8 @@ import 'package:student_app/core/theme/app_colors.dart';
 import 'package:student_app/core/theme/app_text_styles.dart';
 import 'package:student_app/core/widgets/deptpick_app_bar.dart';
 import 'package:student_app/core/widgets/deptpick_bottom_nav_bar.dart';
+import 'package:student_app/features/application/presentation/cubit/application_cubit.dart';
+import 'package:student_app/features/application/presentation/screens/submission_success_screen.dart';
 
 import 'package:student_app/features/auth/models/student_model.dart';
 import 'package:student_app/features/departments/data/models/department_model.dart';
@@ -25,13 +27,50 @@ class EditPreferencesScreen extends StatelessWidget {
   final StudentModel student;
   final HomeCubit homeCubit;
   final NotificationCubit notificationCubit;
+  final ApplicationCubit applicationCubit;
 
   const EditPreferencesScreen({
     super.key,
     required this.student,
     required this.homeCubit,
     required this.notificationCubit,
+    required this.applicationCubit,
   });
+
+  Future<void> _returnToSuccess(BuildContext context) async {
+    await applicationCubit.loadApplication();
+
+    if (!context.mounted) return;
+
+    final updatedApplication = applicationCubit.state.application;
+
+    if (updatedApplication == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Failed to load updated application.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BlocProvider<ApplicationCubit>.value(
+          value: applicationCubit,
+          child: SubmissionSuccessScreen(
+            student: student,
+            homeCubit: homeCubit,
+            notificationCubit: notificationCubit,
+            applicationData: updatedApplication,
+            wasUpdated: true,
+          ),
+        ),
+      ),
+      (route) => route.isFirst,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,14 +96,7 @@ class EditPreferencesScreen extends StatelessWidget {
                 }
 
                 if (state.status == EditPreferencesStatus.updateSuccess) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Preferences updated successfully.'),
-                      backgroundColor: AppColors.green,
-                    ),
-                  );
-
-                  Navigator.pop(context, true);
+                  _returnToSuccess(context);
                 }
               },
               child: Scaffold(
@@ -74,6 +106,7 @@ class EditPreferencesScreen extends StatelessWidget {
                 appBar: PreferredSize(
                   preferredSize: const Size.fromHeight(80),
                   child: BlocBuilder<NotificationCubit, NotificationState>(
+                    bloc: notificationCubit,
                     builder: (context, state) {
                       final hasUnread =
                           state is NotificationSuccess &&
@@ -371,7 +404,7 @@ class EditPreferencesScreen extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: notificationCubit,
-          child: const NotificationsScreen(),
+          child: NotificationsScreen(student: student, homeCubit: homeCubit),
         ),
       ),
     );

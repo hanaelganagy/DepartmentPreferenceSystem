@@ -1,4 +1,3 @@
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -14,8 +13,8 @@ class PreferencesCubit extends Cubit<PreferencesState> {
   bool get reviewAfterSave => _reviewAfterSave;
 
   PreferencesCubit({required PreferencesService preferencesService})
-      : _preferencesService = preferencesService,
-        super(const PreferencesState());
+    : _preferencesService = preferencesService,
+      super(const PreferencesState());
 
   Future<void> saveDraft(
     List<int> departmentIds, {
@@ -25,54 +24,51 @@ class PreferencesCubit extends Cubit<PreferencesState> {
 
     if (state.status == PreferencesStatus.loading) return;
 
-    emit(state.copyWith(
-      status: PreferencesStatus.loading,
-      clearError: true,
-    ));
+    emit(state.copyWith(status: PreferencesStatus.loading, clearError: true));
 
     try {
       await _preferencesService.saveDraft(departmentIds);
 
       emit(state.copyWith(status: PreferencesStatus.draftSaved));
     } catch (error) {
-      emit(state.copyWith(
-        status: PreferencesStatus.failure,
-        errorMessage: error.toString(),
-      ));
+      emit(
+        state.copyWith(
+          status: PreferencesStatus.failure,
+          errorMessage: error.toString(),
+        ),
+      );
     }
   }
 
   Future<void> getDraft() async {
-    emit(state.copyWith(
-      status: PreferencesStatus.loading,
-      clearError: true,
-    ));
+    emit(state.copyWith(status: PreferencesStatus.loading, clearError: true));
 
     try {
       final result = await _preferencesService.getDraft();
 
-      emit(state.copyWith(
-        status: PreferencesStatus.draftLoaded,
-        draftData: result,
-      ));
+      emit(
+        state.copyWith(
+          status: PreferencesStatus.draftLoaded,
+          draftData: result,
+        ),
+      );
     } catch (error) {
-      emit(state.copyWith(
-        status: PreferencesStatus.failure,
-        errorMessage: error.toString(),
-      ));
+      emit(
+        state.copyWith(
+          status: PreferencesStatus.failure,
+          errorMessage: error.toString(),
+        ),
+      );
     }
   }
 
-  Future<void> confirmPreferences() async {
+  Future<void> confirmPreferences(List<int> departmentIds) async {
     if (state.status == PreferencesStatus.loading) return;
 
-    emit(state.copyWith(
-      status: PreferencesStatus.loading,
-      clearError: true,
-    ));
+    emit(state.copyWith(status: PreferencesStatus.loading, clearError: true));
 
     try {
-      await _preferencesService.confirmPreferences();
+      await _preferencesService.confirmPreferences(departmentIds);
       await _loadApplicationData();
     } on DioException catch (error) {
       final responseMessage = error.response?.data is Map
@@ -88,15 +84,19 @@ class PreferencesCubit extends Cubit<PreferencesState> {
         return;
       }
 
-      emit(state.copyWith(
-        status: PreferencesStatus.failure,
-        errorMessage: responseMessage ?? error.message ?? error.toString(),
-      ));
+      emit(
+        state.copyWith(
+          status: PreferencesStatus.failure,
+          errorMessage: responseMessage ?? error.message ?? error.toString(),
+        ),
+      );
     } catch (error) {
-      emit(state.copyWith(
-        status: PreferencesStatus.failure,
-        errorMessage: error.toString(),
-      ));
+      emit(
+        state.copyWith(
+          status: PreferencesStatus.failure,
+          errorMessage: error.toString(),
+        ),
+      );
     }
   }
 
@@ -108,15 +108,20 @@ class PreferencesCubit extends Cubit<PreferencesState> {
         Map<String, dynamic>.from(response as Map),
       );
 
-      emit(state.copyWith(
-        status: PreferencesStatus.confirmed,
-        applicationData: application,
-      ));
+      emit(
+        state.copyWith(
+          status: PreferencesStatus.confirmed,
+          applicationData: application,
+        ),
+      );
     } catch (error) {
-      emit(state.copyWith(
-        status: PreferencesStatus.failure,
-        errorMessage: 'Preferences were confirmed, but failed to load application details: $error',
-      ));
+      emit(
+        state.copyWith(
+          status: PreferencesStatus.failure,
+          errorMessage:
+              'Preferences were confirmed, but failed to load application details: $error',
+        ),
+      );
     }
   }
 }

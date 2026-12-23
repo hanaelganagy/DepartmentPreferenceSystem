@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:student_app/core/storage/session_service.dart';
 
 import 'package:student_app/core/theme/app_colors.dart';
 import 'package:student_app/core/widgets/deptpick_app_bar.dart';
 import 'package:student_app/core/widgets/deptpick_bottom_nav_bar.dart';
+import 'package:student_app/features/application/presentation/cubit/application_cubit.dart';
+import 'package:student_app/features/application/presentation/screens/submitted_application_screen.dart';
+import 'package:student_app/features/auth/models/student_model.dart';
+import 'package:student_app/features/home/cubit/home_cubit.dart';
+import 'package:student_app/features/profile/pages/profile_screen.dart';
+import 'package:student_app/features/splash/splash_screen.dart';
 
 import 'cubit/notification_cubit.dart';
 import 'cubit/notification_state.dart';
@@ -11,7 +18,13 @@ import 'cubit/notification_state.dart';
 import 'widgets/notification_card.dart';
 
 class NotificationsScreen extends StatelessWidget {
-  const NotificationsScreen({super.key});
+  final StudentModel student;
+  final HomeCubit homeCubit;
+  const NotificationsScreen({
+    super.key,
+    required this.student,
+    required this.homeCubit,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -163,10 +176,13 @@ class NotificationsScreen extends StatelessWidget {
           // Shared Bottom Navigation Bar
           bottomNavigationBar: DeptPickBottomNavBar(
             currentIndex: 2,
-
             onTap: (index) {
               if (index == 0) {
-                Navigator.maybePop(context);
+                Navigator.popUntil(context, (route) => route.isFirst);
+              } else if (index == 1) {
+                _openApplication(context);
+              } else if (index == 3) {
+                _openProfile(context);
               }
             },
           ),
@@ -271,6 +287,75 @@ class NotificationsScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _openApplication(BuildContext context) async {
+    final applicationCubit = context.read<ApplicationCubit>();
+
+    try {
+      await applicationCubit.loadApplication();
+
+      if (!context.mounted) return;
+
+      if (applicationCubit.state.application == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No submitted application found.')),
+        );
+        return;
+      }
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SubmittedApplicationScreen(
+            student: student,
+            homeCubit: homeCubit,
+            notificationCubit: context.read<NotificationCubit>(),
+            applicationCubit: applicationCubit,
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not load your application. Please try again.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _openProfile(BuildContext context) async {
+    final notificationCubit = context.read<NotificationCubit>();
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (profileContext) => MultiBlocProvider(
+          providers: [
+            BlocProvider<HomeCubit>.value(value: homeCubit),
+            BlocProvider<NotificationCubit>.value(value: notificationCubit),
+          ],
+          child: ProfileScreen(
+            student: student,
+            onSignOut: () async => _signOut(profileContext),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _signOut(BuildContext context) async {
+    await SessionService.logout();
+
+    if (!context.mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => SplashScreen()),
+      (route) => false,
     );
   }
 }

@@ -15,16 +15,13 @@ class DeptPickApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider<ApplicationCubit>(
-      create: (_) => ApplicationCubit(
-        applicationService: ApplicationService(),
-      ),
+      create: (_) => ApplicationCubit(applicationService: ApplicationService()),
       child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'DeptPick',
-      theme: AppTheme.lightTheme,
-      home: SplashScreen()
-      )
+        debugShowCheckedModeBanner: false,
+        title: 'DeptPick',
+        theme: AppTheme.lightTheme,
+        home: SplashScreen(),
+      ),
     );
   }
 }
-

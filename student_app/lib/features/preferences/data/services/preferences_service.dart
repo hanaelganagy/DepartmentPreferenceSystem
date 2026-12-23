@@ -21,10 +21,10 @@ class PreferencesService {
   }
 
   // Confirm Preferences
-  Future<dynamic> confirmPreferences() async {
+  Future<dynamic> confirmPreferences(List<int> departmentIds) async {
     return await _apiService.post(
       'Preferences/confirm',
-      data: {},
+      data: {'departmentIds': departmentIds},
       requiresAuth: true,
     );
   }

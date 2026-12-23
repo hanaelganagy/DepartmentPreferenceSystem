@@ -1,8 +1,10 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:student_app/core/theme/app_colors.dart';
 
 import 'package:student_app/core/widgets/deptpick_app_bar.dart';
+import 'package:student_app/features/auth/models/student_model.dart';
+import 'package:student_app/features/home/cubit/home_cubit.dart';
 import 'package:student_app/features/notifications/cubit/notification_cubit.dart';
 import 'package:student_app/features/notifications/cubit/notification_state.dart';
 import 'package:student_app/features/notifications/notifications_screen.dart';
@@ -10,11 +12,15 @@ import 'package:student_app/features/notifications/notifications_screen.dart';
 class RegistrationClosedScreen extends StatelessWidget {
   final String? closesAt;
   final NotificationCubit notificationCubit;
+  final StudentModel student;
+  final HomeCubit homeCubit;
 
   const RegistrationClosedScreen({
     super.key,
     required this.notificationCubit,
     this.closesAt,
+    required this.student,
+    required this.homeCubit,
   });
 
   String _formatClosingDate(BuildContext context) {
@@ -24,13 +30,13 @@ class RegistrationClosedScreen extends StatelessWidget {
 
     final localDate = date.toLocal();
 
-    final formattedDate =
-        MaterialLocalizations.of(context).formatMediumDate(localDate);
+    final formattedDate = MaterialLocalizations.of(
+      context,
+    ).formatMediumDate(localDate);
 
-    final formattedTime =
-        MaterialLocalizations.of(context).formatTimeOfDay(
-      TimeOfDay.fromDateTime(localDate),
-    );
+    final formattedTime = MaterialLocalizations.of(
+      context,
+    ).formatTimeOfDay(TimeOfDay.fromDateTime(localDate));
 
     return 'Closed on $formattedDate at $formattedTime';
   }
@@ -43,7 +49,7 @@ class RegistrationClosedScreen extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: notificationCubit,
-          child: const NotificationsScreen(),
+          child: NotificationsScreen(student: student, homeCubit: homeCubit),
         ),
       ),
     );
@@ -58,8 +64,8 @@ class RegistrationClosedScreen extends StatelessWidget {
         child: BlocBuilder<NotificationCubit, NotificationState>(
           bloc: notificationCubit,
           builder: (context, state) {
-            final hasUnread = state is NotificationSuccess &&
-                state.hasUnreadNotifications;
+            final hasUnread =
+                state is NotificationSuccess && state.hasUnreadNotifications;
 
             return DeptPickAppBar(
               hasUnreadNotifications: hasUnread,
@@ -146,9 +152,7 @@ class RegistrationClosedScreen extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF6F7FA),
-                  border: Border.all(
-                    color: const Color(0xFFE1E5EC),
-                  ),
+                  border: Border.all(color: const Color(0xFFE1E5EC)),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -173,6 +177,32 @@ class RegistrationClosedScreen extends StatelessWidget {
                   ],
                 ),
               ),
+
+              const SizedBox(height: 28),
+
+              // Back to Home Button
+              SizedBox(
+                width: double.infinity,
+                height: 40,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text(
+                    'Back to home',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
             ],
           ),
         ),

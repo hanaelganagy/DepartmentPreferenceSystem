@@ -25,4 +25,15 @@ class StudentModel {
       collegeName: json['collegeName'],
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'fullName': fullName,
+      'universityId': universityId,
+      'academicYear': academicYear,
+      'cumulativeGpa': cumulativeGpa,
+      'collegeName': collegeName,
+    };
+  }
 }
